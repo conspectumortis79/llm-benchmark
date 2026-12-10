@@ -8,7 +8,7 @@ window.LLMBENCH_I18N = {
     'app.noDataTitle': 'Noch keine Ergebnisse',
     'app.noDataStart': 'Starte einen Testlauf:',
     'app.noDataReload': 'Danach diese Seite neu laden.',
-    'app.noDataServed': 'Wähle im Panel „Neuer Test“ bis zu 4 Modelle und starte den Test. API-Keys für OpenRouter, MiniMax, DeepSeek, Qwen Cloud Token Plan, GLM und Kimi sind auch dort zu hinterlegen',
+    'app.noDataServed': 'Wähle im Panel „Neuer Test“ bis zu 4 Modelle und starte den Test. API-Keys für OpenRouter, MiniMax, DeepSeek, Alibaba Cloud, Z.ai und Moonshot AI sind auch dort zu hinterlegen',
 
     'tabs.overview': 'Übersicht',
     'tabs.compare': 'Vergleich',
@@ -422,7 +422,7 @@ window.LLMBENCH_I18N = {
     'app.noDataTitle': 'No results yet',
     'app.noDataStart': 'Start a test run:',
     'app.noDataReload': 'Reload this page afterwards.',
-    'app.noDataServed': 'Select up to 4 models in the “New test” panel and start the test. API keys for OpenRouter, MiniMax, DeepSeek, Qwen Cloud Token Plan, GLM and Kimi can also be entered there',
+    'app.noDataServed': 'Select up to 4 models in the “New test” panel and start the test. API keys for OpenRouter, MiniMax, DeepSeek, Alibaba Cloud, Z.ai and Moonshot AI can also be entered there',
 
     'tabs.overview': 'Overview',
     'tabs.compare': 'Compare',
@@ -836,7 +836,7 @@ window.LLMBENCH_I18N = {
     'app.noDataTitle': 'Aún no hay resultados',
     'app.noDataStart': 'Inicia una prueba:',
     'app.noDataReload': 'Después, recarga esta página.',
-    'app.noDataServed': 'Selecciona hasta 4 modelos en el panel „Nueva prueba“ y comienza la prueba. Las claves API de OpenRouter, MiniMax, DeepSeek, Qwen Cloud Token Plan, GLM y Kimi también se pueden introducir allí',
+    'app.noDataServed': 'Selecciona hasta 4 modelos en el panel „Nueva prueba“ y comienza la prueba. Las claves API de OpenRouter, MiniMax, DeepSeek, Alibaba Cloud, Z.ai y Moonshot AI también se pueden introducir allí',
 
     'tabs.overview': 'Resumen',
     'tabs.compare': 'Comparar',
@@ -1250,7 +1250,7 @@ window.LLMBENCH_I18N = {
     'app.noDataTitle': 'Pas encore de résultats',
     'app.noDataStart': 'Lancez un test :',
     'app.noDataReload': 'Rechargez ensuite cette page.',
-    'app.noDataServed': 'Sélectionnez jusqu\'à 4 modèles dans le panneau « Nouveau test » et lancez le test. Les clés API OpenRouter, MiniMax, DeepSeek, Qwen Cloud Token Plan, GLM et Kimi peuvent aussi y être saisies',
+    'app.noDataServed': 'Sélectionnez jusqu\'à 4 modèles dans le panneau « Nouveau test » et lancez le test. Les clés API OpenRouter, MiniMax, DeepSeek, Alibaba Cloud, Z.ai et Moonshot AI peuvent aussi y être saisies',
     'tabs.overview': 'Aperçu',
     'tabs.compare': 'Comparer',
     'tabs.tasks': 'Tâches',

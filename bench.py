@@ -75,7 +75,7 @@ PROVIDERS = {
         },
     },
     "qwen_tokenplan": {
-        "name": "Qwen Cloud Token Plan",
+        "name": "Alibaba Cloud",
         "base_url": "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
         "env_keys": ["TOKEN_PLAN_API_KEY", "QWEN_TOKEN_PLAN_API_KEY"],
         "key_url": "https://modelstudio.console.alibabacloud.com/ap-southeast-1/subscription/token-plan/personal",
@@ -83,7 +83,7 @@ PROVIDERS = {
         "temperature_limits": {"min": 0.0, "max": 2.0, "max_exclusive": True},
     },
     "glm": {
-        "name": "GLM",
+        "name": "Z.ai",
         "base_url": "https://api.z.ai/api/paas/v4",
         "env_keys": ["GLM_API_KEY", "ZAI_API_KEY"],
         "key_url": "https://z.ai/manage-apikey/apikey-list",
@@ -98,7 +98,7 @@ PROVIDERS = {
         },
     },
     "kimi": {
-        "name": "Kimi",
+        "name": "Moonshot AI",
         "base_url": "https://api.moonshot.ai/v1",
         "env_keys": ["KIMI_API_KEY", "MOONSHOT_API_KEY"],
         "key_url": "https://platform.kimi.ai/console/api-keys",
@@ -2183,7 +2183,7 @@ def main():
     report_parser = sub.add_parser("report", help="data.js aus results/ neu erzeugen")
     report_parser.set_defaults(func=command_report)
 
-    config_parser = sub.add_parser("config", help="Anbieter-Konfiguration anzeigen oder setzen (OpenRouter, MiniMax, DeepSeek, Qwen Cloud Token Plan, GLM, Kimi)")
+    config_parser = sub.add_parser("config", help="Anbieter-Konfiguration anzeigen oder setzen (OpenRouter, MiniMax, DeepSeek, Alibaba Cloud, Z.ai, Moonshot AI)")
     config_parser.add_argument("--provider", default=None, help=f"Anbieter ({', '.join(PROVIDER_ORDER)}), Standard: openrouter")
     config_parser.add_argument("--api-key", default=None)
     config_parser.add_argument("--base-url", default=None)

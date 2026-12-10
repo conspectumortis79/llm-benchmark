@@ -703,10 +703,18 @@ function renderScatter(models, statsMap) {
     $('scatter').innerHTML = '<div class="empty">' + esc(t('overview.empty')) + '</div>';
     return;
   }
-  const W = 560, H = 340, L = 64, R = 16, T = 16, B = 44;
+  const W = 560, H = 340, R = 16, T = 16, B = 44;
   const xMin = Math.min(60, Math.floor(Math.min(...points.map(p => p.factor)) / 10) * 10);
   const xMax = 100;
   const yMax = Math.max(...points.map(p => p.tokensTotal)) * 1.25;
+  const rawStep = yMax / 4;
+  const mag = 10 ** Math.floor(Math.log10(rawStep));
+  const norm = rawStep / mag;
+  const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag;
+  const yTicks = [];
+  for (let v = 0; v <= yMax; v += step) yTicks.push(v);
+  const tickWidth = Math.max(...yTicks.map(v => fmt(v, 0).length)) * 6.2;
+  const L = Math.ceil(tickWidth + 34);
   const x = f => L + ((f - xMin) / (xMax - xMin)) * (W - L - R);
   const y = v => T + (1 - v / yMax) * (H - T - B);
   let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(t('overview.scatterTitle')) + '">';
@@ -718,16 +726,12 @@ function renderScatter(models, statsMap) {
     s += '<line x1="' + x(tick) + '" y1="' + T + '" x2="' + x(tick) + '" y2="' + (H - B) + '" stroke="#232a45"></line>';
     s += '<text x="' + x(tick) + '" y="' + (H - B + 16) + '" text-anchor="middle">' + tick + ' %</text>';
   }
-  const rawStep = yMax / 4;
-  const mag = 10 ** Math.floor(Math.log10(rawStep));
-  const norm = rawStep / mag;
-  const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag;
-  for (let v = 0; v <= yMax; v += step) {
+  for (const v of yTicks) {
     s += '<line x1="' + L + '" y1="' + y(v) + '" x2="' + (W - R) + '" y2="' + y(v) + '" stroke="#232a45"></line>';
     s += '<text x="' + (L - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + fmt(v, 0) + '</text>';
   }
   s += '<text class="axis-title" x="' + ((L + W - R) / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(t('overview.axisX')) + '</text>';
-  s += '<text class="axis-title" transform="rotate(-90 14 ' + ((T + H - B) / 2) + ')" x="14" y="' + ((T + H - B) / 2) + '" text-anchor="middle">' + esc(t('overview.axisY')) + '</text>';
+  s += '<text class="axis-title" transform="rotate(-90 12 ' + ((T + H - B) / 2) + ')" x="12" y="' + ((T + H - B) / 2) + '" text-anchor="middle">' + esc(t('overview.axisY')) + '</text>';
   const obstacles = points.map(p => {
     const cx = x(p.factor), cy = y(p.tokensTotal);
     return { left: cx - 10, right: cx + 10, top: cy - 10, bottom: cy + 10 };

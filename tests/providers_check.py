@@ -171,7 +171,7 @@ def main():
     assert ("deepseek", "deepseek-flash") in by_id
     assert ("qwen_tokenplan", "qwen4-max") in by_id
     assert ("qwen_tokenplan", "deepseek-v4-pro") in by_id
-    assert by_id[("qwen_tokenplan", "qwen4-max")]["provider_name"] == "Qwen Cloud Token Plan"
+    assert by_id[("qwen_tokenplan", "qwen4-max")]["provider_name"] == "Alibaba Cloud"
     assert "price_per_mtok" not in by_id[("qwen_tokenplan", "qwen4-max")]
     assert ("minimax", "MiniMax-M4") in by_id
     assert ("minimax", "MiniMax-M3.1-Flash") in by_id
@@ -268,12 +268,12 @@ def main():
     bench.validate_temperature("openrouter", 1.7)
     expect_runtime_error(lambda: bench.validate_temperature("minimax", 1.5), "MiniMax")
     expect_runtime_error(lambda: bench.validate_temperature("minimax", 0), "MiniMax")
-    expect_runtime_error(lambda: bench.validate_temperature("qwen_tokenplan", 2.0), "Qwen Cloud Token Plan")
+    expect_runtime_error(lambda: bench.validate_temperature("qwen_tokenplan", 2.0), "Alibaba Cloud")
     expect_runtime_error(lambda: bench.validate_temperature("deepseek", 2.5), "DeepSeek")
     expect_runtime_error(lambda: bench.validate_temperature("deepseek", float("nan")), "endliche Zahl")
     bench.validate_temperature("glm", 0.0)
     bench.validate_temperature("glm", 1.0)
-    expect_runtime_error(lambda: bench.validate_temperature("glm", 1.5), "GLM")
+    expect_runtime_error(lambda: bench.validate_temperature("glm", 1.5), "Z.ai")
     bench.validate_temperature("kimi", 0.2)
     bench.validate_temperature("kimi", 2.5)
     print("PASS temperatur-validierung")
