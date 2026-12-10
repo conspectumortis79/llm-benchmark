@@ -277,6 +277,12 @@ node quality.mjs /path/to/candidate.html                 run the static check ma
 
 In serve mode keys can also be set/changed/removed per provider directly in the web UI without CLI.
 
+**Test Export** – the topbar button „Test Export" (next to „Neuer Test", disabled while there are
+no results) exports all runs as a single self-contained interactive HTML file that looks exactly
+like the benchmark and works offline by double-click. CSS, JS and data are inlined and all
+screenshots are embedded as Base64 (`/api/export`). In the exported file the test/export buttons
+are replaced by a „Test Export" badge.
+
 **Recommended path (dropdown + parallel tests):**
 1. `python3 bench.py config --api-key sk-or-v1-…` (key from openrouter.ai/keys) – or
    `--provider minimax|deepseek|qwen_tokenplan` with the matching key, or add keys in the web UI
@@ -307,7 +313,7 @@ real browser and static checks). Double-clicking `web/index.html` remains pure v
 - `selftest`: verifies browser and static checker against the six reference animations.
 - `report`: rebuilds `data.js` in the project root from all `results/*.json`.
 - `serve`: local server (127.0.0.1 only) with report and API (`/api/config`, `/api/models`,
-  `/api/run`, `/api/jobs`). On port collision: `--port 8791`.
+  `/api/run`, `/api/jobs`, `/api/export`). On port collision: `--port 8791`.
 
 ## Providers
 

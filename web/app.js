@@ -220,6 +220,7 @@ const state = {
   keyBaseDraft: '',
   keyBaseTouched: false,
   keyChip: null,
+  exportFilename: 'llm-benchmark-export.html',
   modelsLoading: false,
   resetArmed: false,
   testBusy: false,
@@ -1046,7 +1047,13 @@ function closeDrawers() {
   state.drawer = null;
   $('drawer').hidden = true;
   closeTestWindow();
+  closeExportWindow();
   $('overlay').hidden = true;
+}
+
+function closeExportWindow() {
+  $('export-drawer').hidden = true;
+  if ($('drawer').hidden && $('test-drawer').hidden) $('overlay').hidden = true;
 }
 
 function sidecarWide() {
@@ -1387,6 +1394,54 @@ function updateTestButton() {
   }
 }
 
+function updateExportButton() {
+  const button = $('open-export');
+  if (!button) return;
+  const empty = !DATA.runs.length;
+  button.disabled = empty;
+  button.title = empty ? t('export.disabledHint') : '';
+}
+
+function renderExportDrawer() {
+  if ($('export-drawer').hidden) return;
+  const feats = ['export.feat1', 'export.feat2', 'export.feat3', 'export.feat4'].map(k => '<li>' + esc(t(k)) + '</li>').join('');
+  $('export-body').innerHTML =
+    '<p class="export-intro">' + esc(t('export.intro')) + '</p>'
+    + '<ul class="export-feats">' + feats + '</ul>'
+    + '<div class="export-field"><label for="export-filename">' + esc(t('export.filename')) + '</label>'
+    + '<input type="text" id="export-filename" value="' + esc(state.exportFilename) + '" autocomplete="off" spellcheck="false"></div>'
+    + '<div class="export-foot"><button class="btn" id="export-cancel">' + esc(t('controls.cancel')) + '</button>'
+    + '<button class="btn primary" id="export-download">' + esc(t('export.download')) + '</button></div>';
+}
+
+function downloadExport() {
+  let name = (state.exportFilename || '').trim() || 'llm-benchmark-export.html';
+  if (!name.endsWith('.html')) name += '.html';
+  const button = $('export-download');
+  if (button) { button.disabled = true; button.textContent = t('export.working'); }
+  fetch('/api/export?filename=' + encodeURIComponent(name))
+    .then(response => {
+      if (!response.ok) return response.json().then(e => { throw new Error(e.error || 'Export fehlgeschlagen'); });
+      return response.blob();
+    })
+    .then(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      closeDrawers();
+      showToast(t('export.done'));
+    })
+    .catch(err => {
+      showToast(String(err.message || err));
+      if (button) { button.disabled = false; button.textContent = t('export.download'); }
+    });
+}
+
 function showToast(text) {
   const toast = $('toast');
   toast.textContent = text;
@@ -1594,6 +1649,7 @@ function render() {
     date: DATA.generated ? new Date(DATA.generated).toLocaleString(locale()) : '–'
   });
   updateTestButton();
+  updateExportButton();
   renderChips();
   renderReset();
   const hasData = DATA.runs.length > 0;
@@ -1618,6 +1674,7 @@ function render() {
     renderRuns(runs);
   }
   if (!$('test-drawer').hidden) renderTestDrawer();
+  if (!$('export-drawer').hidden) renderExportDrawer();
   if (state.drawer) renderDrawer();
 }
 
@@ -1689,6 +1746,15 @@ document.addEventListener('click', event => {
     return;
   }
   if (event.target.closest('#close-test')) { closeDrawers(); return; }
+  if (event.target.closest('#open-export')) {
+    if (!DATA.runs.length) return;
+    $('export-drawer').hidden = false;
+    $('overlay').hidden = false;
+    renderExportDrawer();
+    return;
+  }
+  if (event.target.closest('#close-export') || event.target.closest('#export-cancel')) { closeDrawers(); return; }
+  if (event.target.closest('#export-download')) { downloadExport(); return; }
   if (event.target.closest('#start-test')) { if (!state.testBusy && state.picked.size && selectedTaskIds().length && !creditsInfo().empty) startTest(false); return; }
   if (event.target.closest('#start-demo')) { if (!state.testBusy && selectedTaskIds().length) startTest(true); return; }
   const gtab = event.target.closest('[data-gtab]');
@@ -1816,6 +1882,7 @@ document.addEventListener('input', event => {
     saveOpts();
   }
   if (event.target.id === 'key-input') state.keyDraft = event.target.value;
+  if (event.target.id === 'export-filename') state.exportFilename = event.target.value;
   if (event.target.id === 'base-url-input') {
     state.keyBaseDraft = event.target.value;
     state.keyBaseTouched = true;

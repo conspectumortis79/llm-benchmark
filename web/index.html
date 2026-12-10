@@ -19,6 +19,7 @@
       <option value="es">Español</option>
       <option value="fr">Français</option>
     </select>
+    <button class="btn export-btn" id="open-export" data-i18n="export.button">Test Export</button>
     <button class="btn primary" id="open-test">Neuer Test</button>
   </div>
 </header>
@@ -138,6 +139,13 @@ python3 bench.py demo</pre>
     <button class="btn ghost x" id="close-test" data-i18n="controls.close">Schließen ✕</button>
   </div>
   <div class="drawer-body" id="test-body"></div>
+</aside>
+<aside class="drawer" id="export-drawer" role="dialog" aria-modal="true" aria-label="Test Export" hidden>
+  <div class="drawer-head">
+    <h3 data-i18n="export.dialogTitle">Test Export</h3>
+    <button class="btn ghost x" id="close-export" data-i18n="controls.close">Schließen ✕</button>
+  </div>
+  <div class="drawer-body" id="export-body"></div>
 </aside>
 <div class="toast" id="toast" hidden></div>
 <script src="../data.js"></script>

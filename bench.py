@@ -1,4 +1,5 @@
 import argparse
+import base64
 import http.client
 import importlib.util
 import json
@@ -1380,6 +1381,56 @@ def rebuild_data():
     return len(runs)
 
 
+def build_export_html():
+    rebuild_data()
+    raw = (DATA_DIR / "data.js").read_text(encoding="utf-8")
+    bench_data = json.loads(raw[len("window.BENCH_DATA = "):].rstrip().rstrip(";"))
+    if not bench_data.get("runs"):
+        raise RuntimeError("Keine Ergebnisse zum Exportieren")
+    for run in bench_data["runs"]:
+        for task in run["tasks"]:
+            shots = task.get("shots") or {}
+            for key in ("a", "b"):
+                ref = shots.get(key)
+                if not ref:
+                    continue
+                rel = ref[len("shots/"):] if ref.startswith("shots/") else ref
+                img = SHOTS / rel
+                if img.exists():
+                    shots[key] = "data:image/png;base64," + base64.b64encode(img.read_bytes()).decode()
+    css = (WEB / "style.css").read_text(encoding="utf-8")
+    i18n = (WEB / "i18n.js").read_text(encoding="utf-8")
+    app = (WEB / "app.js").read_text(encoding="utf-8")
+    index = (WEB / "index.html").read_text(encoding="utf-8")
+    favicon = base64.b64encode((WEB / "favicon.svg").read_bytes()).decode()
+    body = re.search(r"<body>(.*)</body>", index, re.S).group(1)
+    for tag in ('<script src="../data.js"></script>', '<script src="i18n.js"></script>', '<script src="app.js"></script>'):
+        body = body.replace(tag, "")
+    body = body.replace(
+        '<button class="btn primary" id="open-test">Neuer Test</button>',
+        '<button class="btn primary" id="open-test">Neuer Test</button><span class="export-badge" data-i18n="export.badge">Test Export</span>',
+    )
+    data_script = "window.BENCH_DATA = " + json.dumps(bench_data, ensure_ascii=False) + ";\n"
+    data_script = re.sub(r"</script", lambda m: "<\\/script", data_script, flags=re.IGNORECASE)
+    export_css = (
+        ".export-badge{display:none;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;"
+        "border:1px solid rgba(52,211,153,.4);background:rgba(52,211,153,.08);color:var(--good);font-size:.8rem;font-weight:650;}"
+        ".export-mode #open-test,.export-mode #open-export{display:none!important;}"
+        ".export-mode #reset-area-main{display:none!important;}"
+        ".export-mode .export-badge{display:inline-flex;}"
+    )
+    export_script = "document.body.classList.add('export-mode');"
+    return (
+        '<!DOCTYPE html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        '<title>LLM Benchmark</title>\n'
+        f'<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,{favicon}">\n'
+        f'<style>{css}{export_css}</style>\n</head>\n<body>{body}\n'
+        f'<script>{data_script}</script>\n<script>{i18n}</script>\n<script>{app}</script>\n'
+        f'<script>{export_script}</script>\n</body>\n</html>\n'
+    )
+
+
 def select_tasks(spec):
     if spec == "all":
         return TASKS
@@ -1977,6 +2028,27 @@ class ServeHandler(SimpleHTTPRequestHandler):
                 self.send_json(200, JOB or {})
         elif path == "/api/server":
             self.send_json(200, SERVER_INFO or {})
+        elif path == "/api/export":
+            query = urlparse(self.path).query or ""
+            filename = "llm-benchmark-export.html"
+            for part in query.split("&"):
+                if part.startswith("filename="):
+                    filename = urllib.parse.unquote(part[len("filename="):])
+            filename = re.sub(r"[^A-Za-z0-9._-]", "-", filename).strip("-") or "llm-benchmark-export.html"
+            if not filename.endswith(".html"):
+                filename += ".html"
+            try:
+                html = build_export_html()
+            except RuntimeError as err:
+                self.send_json(400, {"error": str(err)})
+                return
+            body = html.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
         elif path.startswith("/shots/"):
             target = (SHOTS / path[len("/shots/"):]).resolve()
             root = SHOTS.resolve()

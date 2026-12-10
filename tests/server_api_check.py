@@ -186,6 +186,23 @@ def main():
     assert job["models"]["demo-fast-coder"]["status"] == "done"
     print("PASS POST /api/run demo")
 
+    status, err = call(base, "GET", "/api/export")
+    assert status == 400 and "Keine Ergebnisse" in err["error"], err
+    bench.RESULTS.mkdir(parents=True, exist_ok=True)
+    result = {"run": {"id": "export-test", "model": "demo-fast-coder", "provider": "demo", "timestamp": bench.now_iso(), "demo": True}, "tasks": [{"id": "fractal_tree", "title": "Fractal", "lang": "python", "quality": 100, "success": True, "shots": {"a": None, "b": None}}]}
+    (bench.RESULTS / "export-test.json").write_text(json.dumps(result), encoding="utf-8")
+    request = urllib.request.Request(base + "/api/export?filename=test%20export.html")
+    with urllib.request.urlopen(request, timeout=30) as response:
+        assert response.status == 200
+        disposition = response.headers.get("Content-Disposition", "")
+        assert "attachment" in disposition and "test-export.html" in disposition, disposition
+        html = response.read().decode("utf-8")
+    assert html.startswith("<!DOCTYPE html>")
+    assert "window.BENCH_DATA" in html and "export-mode" in html and "export.badge" in html
+    assert "<script src=" not in html
+    (bench.RESULTS / "export-test.json").unlink()
+    print("PASS GET /api/export")
+
     server.shutdown()
     print("Alle API-Tests bestanden.")
 
