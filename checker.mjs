@@ -67,10 +67,18 @@ function findBrowser() {
         candidates.push(path.join(root, name, 'chrome-mac', 'headless_shell'));
         candidates.push(path.join(root, name, 'chrome-mac-arm64', 'headless_shell'));
         candidates.push(path.join(root, name, 'chrome-linux', 'headless_shell'));
+        candidates.push(path.join(root, name, 'chrome-headless-shell-mac-arm64', 'chrome-headless-shell'));
+        candidates.push(path.join(root, name, 'chrome-headless-shell-mac-x64', 'chrome-headless-shell'));
+        candidates.push(path.join(root, name, 'chrome-headless-shell-linux64', 'chrome-headless-shell'));
+        candidates.push(path.join(root, name, 'chrome-headless-shell-linux-arm64', 'chrome-headless-shell'));
       }
       if (name.startsWith('chromium-')) {
         candidates.push(path.join(root, name, 'chrome-mac', 'Chromium.app', 'Contents', 'MacOS', 'Chromium'));
         candidates.push(path.join(root, name, 'chrome-linux', 'chrome'));
+        candidates.push(path.join(root, name, 'chrome-mac-arm64', 'Google Chrome for Testing.app', 'Contents', 'MacOS', 'Google Chrome for Testing'));
+        candidates.push(path.join(root, name, 'chrome-mac-x64', 'Google Chrome for Testing.app', 'Contents', 'MacOS', 'Google Chrome for Testing'));
+        candidates.push(path.join(root, name, 'chrome-linux64', 'chrome'));
+        candidates.push(path.join(root, name, 'chrome-linux-arm64', 'chrome'));
       }
     }
   }

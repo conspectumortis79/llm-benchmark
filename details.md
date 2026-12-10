@@ -35,6 +35,13 @@ Tasks are organized in groups. Each group defines what is executed and how it is
   hidden acceptance tests plus a static Python analysis. There is no browser involved,
   therefore no screenshots, FPS, a11y or performance values, and the Live tab is not
   offered for this group. The demo mode only supports the physics group.
+- **Agents & Tool Use** – multi-step tool-calling episodes against deterministic mock
+  environments (`checks/agents/environment.py`). The checker verifies the recorded final
+  environment state, not the model's claims. No browser, no static code analysis; process
+  quality compares self-reported metrics with independent recomputation from state and
+  call log.
+- **Long Context** – exact-match JSON answers over generated ~62k-token documents
+  (`checks/context/`), verified against offline ground truth like the Reasoning group.
 
 The group of a task is fixed in `tasks.py`; the Python checkers live in `checks/python/`.
 
@@ -297,6 +304,73 @@ sum-cages ≈ 2–5 min (108–288 s across runs, one attempt, 100%); exact perm
 10 minutes. The default per-task timeout is therefore **10 minutes** (0 = off), and the
 Reasoning group card estimates runtime from per-task baselines (Killer 290 s, permanent
 740 s, …) when no history exists.
+
+### Agents group: what is tested and how
+
+Three tasks drive a real OpenAI-style function-calling loop (`tools` + `tool_choice:
+auto`). The model calls tools, the deterministic environment answers, and the episode
+ends when the model replies without tool calls with a final ```json summary. Limits per
+attempt: 24 API rounds and a per-task tool-call budget (60 / 50 / 30). Unknown tools,
+missing required arguments and wrong argument types count as invalid calls; semantic
+errors (file not found, booking conflict, budget exceeded) are normal environment
+results the model must handle. After a failed attempt the environment resets to its
+initial state and the correction feedback lists the failed checks.
+
+- **a_files – filesystem reorganization:** 20 files under /inbox, /drafts, /tmp, /docs.
+  Move 13 files into /sorted/<category>/ with a 2026_ prefix (categories by extension),
+  delete 5 temp/log files, leave /docs untouched and write an exact manifest JSON.
+  23 checks: one per expected path with exact content, no extra files, docs unchanged,
+  manifest correct, plus validity/budget checks. Process metrics: final file count,
+  successful move/delete calls (recomputed from the call log).
+- **a_records – record repair:** 20 contact records with planted defects (missing/invalid
+  emails, string ages, uppercase status, missing country, two duplicates). Rules: derive
+  email from first/last, int age, lowercase status, country from region, keep the
+  smallest-id duplicate, write a meta.audit record. 25 checks: exact id set, every
+  surviving record compared field-by-field against the expected content, no duplicate
+  emails, audit correct. Process metrics: contact count, distinct updated records,
+  delete calls.
+- **a_booking – constraint booking:** 6 meetings with fixed slots and attendee counts,
+  4 rooms with capacities and hourly costs, budget 110. The checker requires the exact
+  cost optimum (106) – the optimal assignment is unique, so any valid-but-suboptimal
+  booking fails. 25 checks: each meeting booked exactly once at its required slot with
+  sufficient capacity, no room/slot conflicts, optimal cost, within budget. Process
+  metrics: total cost and booking count recomputed from the final state.
+
+The environment state is produced by the benchmark's own engine, never by the model, so
+a model cannot fabricate a passing state; it can only reach it through valid tool calls.
+The final JSON summary is checked for truthfulness (process quality), the state itself
+for functional quality. Reference call sequences for all three tasks live in
+`checks/agents/reference_answers.json` and are replayed by the test suite.
+
+### Long Context group: what is tested and how
+
+Three tasks embed a generated document of ~250k characters (~62k tokens by the
+benchmark's estimator) into the prompt. Documents are built deterministically by
+`checks/context/make_fixtures.py` (seeded); ground truth is computed by the generator,
+never by a model. Every correction attempt re-sends the full document, so input-token
+cost scales with attempts – the group is deliberately more expensive than the others.
+
+- **c_needle – multi-needle retrieval:** 720 knowledge-base entries; 12 entries carry a
+  special attribute (calibration_code, vault_code, …) for a specific entity. Each needle
+  has a near-miss neighbor (e.g. "Generator Unit 70" next to "Generator Unit 7") with a
+  different value. 24 checks: 12 exact values plus 12 source entry ids. Process metrics:
+  total entry count (not stated in the document – must be counted), submitted value and
+  source counts.
+- **c_crossref – cross-reference resolution:** four distant sections (280 customers,
+  380 projects, 520 invoices, 330 payments) joined by id. Six computed answers: unpaid
+  EMEA invoice total and sorted id list, top payer by received payments, distinct overdue
+  APAC projects, paid total of one target project, customers without projects. 6 checks
+  against generator-computed ground truth. Process metrics: customer/invoice counts and
+  the sum over the submitted invoice ids (recomputed from the fixture amounts).
+- **c_statetrack – state tracking:** 700 ordered mutations (SET, ADD, APPEND, SWAP, COPY,
+  DEL, IFGT) over 40 keys with total, documented semantics. Answer: final values of 12
+  keys plus two checkpoints (after OP 0250 and OP 0500) of 5 keys each; null for missing
+  keys. 22 exact-value checks against the generator's simulation. Process metrics: total
+  OP count, numeric sums over the submitted final and checkpoint values.
+
+Scoring, tabs, tiles and the compare view behave exactly like in the Reasoning group
+(Function / Process / Economics). Baselines for the group card: needle 120 s, crossref
+180 s, statetrack 240 s.
 
 ## Functional quality
 

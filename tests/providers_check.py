@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import bench
 
 REQUESTS = []
+TOOL_CALLS = []
 REQ_LOCK = threading.Lock()
 
 
@@ -85,6 +86,21 @@ class MockHandler(BaseHTTPRequestHandler):
                 "usage": {"total_tokens": 15},
             })
         elif self.path == "/v1/chat/completions":
+            if body.get("tools") and body.get("model") == "agent-tool-model":
+                with REQ_LOCK:
+                    TOOL_CALLS.append(body)
+                    round_no = len(TOOL_CALLS)
+                if round_no == 1:
+                    self.send_json(200, {
+                        "choices": [{"finish_reason": "tool_calls", "message": {"role": "assistant", "content": None, "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "write_file", "arguments": "{\"path\": \"/x.txt\", \"content\": \"ok\"}"}}]}}],
+                        "usage": {"prompt_tokens": 30, "completion_tokens": 12, "total_tokens": 42},
+                    })
+                else:
+                    self.send_json(200, {
+                        "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": "```json\n{\"steps\": [], \"answer\": {}}\n```"}}],
+                        "usage": {"prompt_tokens": 60, "completion_tokens": 18, "total_tokens": 78},
+                    })
+                return
             if body.get("model") == "truncated-model":
                 self.send_json(200, {
                     "choices": [{"finish_reason": "length", "message": {"content": "<html><body>abgeschn"}}],
@@ -379,6 +395,91 @@ def main():
     assert bench.parse_model_spec("deepseek::deepseek-flash", "openrouter") == ("deepseek", "deepseek-flash")
     assert bench.parse_model_spec("gpt-4o", "openrouter") == ("openrouter", "gpt-4o")
     print("PASS label-und-cli-spec")
+
+    tool_provider = bench.OpenAIProvider("agent-tool-model", base, "sk-or-test", 0.2, 10, provider_id="openrouter")
+    tools = [{"type": "function", "function": {"name": "write_file", "description": "write", "parameters": {"type": "object", "properties": {"path": {"type": "string"}, "content": {"type": "string"}}, "required": ["path", "content"]}}}]
+    first = tool_provider.chat([{"role": "user", "content": "go"}], tools=tools)
+    assert first["message"]["tool_calls"][0]["function"]["name"] == "write_file"
+    assert first["content"] == ""
+    assert TOOL_CALLS[0]["tool_choice"] == "auto"
+    assert TOOL_CALLS[0]["tools"] == tools
+    messages = [{"role": "user", "content": "go"}, dict(first["message"]), {"role": "tool", "tool_call_id": "call_1", "content": "{\"ok\": true}"}]
+    second = tool_provider.chat(messages, tools=tools)
+    assert second["message"].get("tool_calls") in (None, [])
+    assert "json" in second["content"]
+    assert second["tokens"]["total"] == 78
+    print("PASS chat-tool-calls")
+
+    from tasks import TASKS
+    agent_tasks = {t["id"]: t for t in TASKS if t.get("lang") == "agents"}
+    assert set(agent_tasks) == {"a_files", "a_records", "a_booking"}
+    context_tasks = {t["id"]: t for t in TASKS if t.get("lang") == "context"}
+    assert set(context_tasks) == {"c_needle", "c_crossref", "c_statetrack"}
+    selected = bench.select_tasks("a_files,c_needle")
+    assert {t["id"] for t in selected} == {"a_files", "c_needle"}
+    print("PASS neue-task-ids")
+
+    env = bench.AgentEnv(agent_tasks["a_files"]["agent_env"])
+    assert env.execute("write_file", {"path": "/neu.txt", "content": "hallo"}) == {"ok": True, "path": "/neu.txt"}
+    assert env.execute("read_file", {"path": "/neu.txt"})["content"] == "hallo"
+    assert "error" in env.execute("read_file", {"path": "/fehlt.txt"})
+    assert env.invalid_calls == 0
+    assert "error" in env.execute("gibtsnicht", {})
+    assert "error" in env.execute("write_file", {"path": "/x.txt"})
+    assert "error" in env.execute("write_file", "kein json")
+    assert env.invalid_calls == 3
+    env.reset()
+    assert env.invalid_calls == 0 and "/neu.txt" not in env.files
+    print("PASS agent-env")
+
+    refs = json.loads((bench.ROOT / "checks" / "agents" / "reference_answers.json").read_text(encoding="utf-8"))
+
+    class ReplayProvider:
+        def __init__(self, task_id):
+            self.pending = list(refs[task_id]["calls"])
+            self.answer = refs[task_id]["answer"]
+            self.model = "replay-" + task_id
+            self.label = "Replay"
+
+        def chat(self, messages, tools=None):
+            assert tools, "Agent-Loop muss Tools senden"
+            if self.pending:
+                tool, args = self.pending.pop(0)
+                message = {"role": "assistant", "content": None, "tool_calls": [{"id": f"call_{len(self.pending)}", "type": "function", "function": {"name": tool, "arguments": json.dumps(args)}}]}
+                content = ""
+            else:
+                content = "```json\n" + json.dumps(self.answer) + "\n```"
+                message = {"role": "assistant", "content": content}
+            return {"content": content, "message": message, "tokens": {"prompt": 100, "completion": 20, "total": 120, "estimated": False}, "cost": {"usd": 0.001, "source": "api"}}
+
+    for task_id, task in agent_tasks.items():
+        result = bench.run_agent_task(ReplayProvider(task_id), task, max_corrections=0)
+        assert result["quality"] == 100 and result["success"], (task_id, result["errors"])
+        assert result["static_quality"] == 100
+        assert result["agent"]["invalid_calls"] == 0
+        assert result["lang"] == "agents"
+        assert result["tokens"]["total"] == 120 * (len(refs[task_id]["calls"]) + 1)
+    print("PASS agent-tasks-replay")
+
+    context_refs = json.loads((bench.ROOT / "checks" / "context" / "reference_answers.json").read_text(encoding="utf-8"))
+
+    class ContextProvider:
+        def __init__(self, ref):
+            self.ref = ref
+            self.model = "context-replay"
+            self.label = "Replay"
+
+        def chat(self, messages, tools=None):
+            assert tools is None
+            content = "```json\n" + json.dumps(self.ref) + "\n```"
+            return {"content": content, "message": {"role": "assistant", "content": content}, "tokens": {"prompt": 62000, "completion": 300, "total": 62300, "estimated": False}, "cost": {"usd": 0.1, "source": "api"}}
+
+    for task_id, task in context_tasks.items():
+        result = bench.run_code_task(ContextProvider(context_refs[task_id]), task, max_corrections=0)
+        assert result["quality"] == 100 and result["success"], (task_id, result["errors"])
+        assert result["static_quality"] == 100
+        assert result["lang"] == "context"
+    print("PASS context-tasks-replay")
 
     server.shutdown()
     print("Alle Provider-Tests bestanden.")

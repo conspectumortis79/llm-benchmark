@@ -1,5 +1,6 @@
 import argparse
 import http.client
+import importlib.util
 import json
 import math
 import os
@@ -468,10 +469,13 @@ class OpenAIProvider:
                     raise RuntimeError("Abgebrochen")
         raise RuntimeError(f"API nicht erreichbar: {last_err}")
 
-    def chat(self, messages):
+    def chat(self, messages, tools=None):
         payload = {"model": self.model, "messages": messages}
         if not PROVIDERS.get(self.provider_id, {}).get("omit_temperature"):
             payload["temperature"] = self.temperature
+        if tools:
+            payload["tools"] = tools
+            payload["tool_choice"] = "auto"
         status, raw = self._request("POST", self.chat_path, json.dumps(payload).encode("utf-8"))
         if status >= 400:
             body = raw.decode("utf-8", errors="replace")[:800]
@@ -485,19 +489,20 @@ class OpenAIProvider:
             raise RuntimeError(f"API Fehler {base_resp.get('status_code')}: {base_resp.get('status_msg') or 'unbekannt'}")
         try:
             choice = data["choices"][0]
-            content = choice["message"]["content"]
+            message = choice["message"]
+            content = message.get("content")
         except (KeyError, IndexError, TypeError) as err:
             raise RuntimeError(f"Unerwartetes API-Antwortformat: {json.dumps(data)[:500]}") from err
         if choice.get("finish_reason") == "length":
             raise RuntimeError("Antwort abgeschnitten (finish_reason=length): Ausgabelimit des Anbieters erreicht")
         if not isinstance(content, str):
-            content = str(content)
+            content = "" if content is None else str(content)
         usage = data.get("usage") or {}
         prompt_tokens = usage.get("prompt_tokens")
         completion_tokens = usage.get("completion_tokens")
         estimated = prompt_tokens is None or completion_tokens is None
         if estimated:
-            prompt_tokens = sum(estimate_tokens(m["content"]) for m in messages)
+            prompt_tokens = sum(estimate_tokens(m.get("content") or "") for m in messages)
             completion_tokens = estimate_tokens(content)
         cost = usage.get("cost")
         cost_source = "api" if isinstance(cost, (int, float)) else None
@@ -509,6 +514,7 @@ class OpenAIProvider:
                 cost_source = "estimated"
         return {
             "content": content,
+            "message": message,
             "tokens": {
                 "prompt": prompt_tokens,
                 "completion": completion_tokens,
@@ -634,11 +640,18 @@ PY_CHECKS = ROOT / "checks" / "python"
 PHP_CHECKS = ROOT / "checks" / "php"
 REASONING_CHECKS = ROOT / "checks" / "reasoning"
 TEXTING_CHECKS = ROOT / "checks" / "texting"
+CONTEXT_CHECKS = ROOT / "checks" / "context"
+AGENTS_CHECKS = ROOT / "checks" / "agents"
+
+_env_spec = importlib.util.spec_from_file_location("agent_environment", AGENTS_CHECKS / "environment.py")
+_env_module = importlib.util.module_from_spec(_env_spec)
+_env_spec.loader.exec_module(_env_module)
+AgentEnv = _env_module.AgentEnv
 CODE_SYSTEM_PROMPT = "You are an expert software engineer specializing in clean, correct, idiomatic code. Follow the specification exactly."
 
 
 def code_output_rule(lang):
-    if lang in ("reasoning", "texting"):
+    if lang in ("reasoning", "texting", "context"):
         return (
             "\n\nRequirements: Reply with exactly one JSON object in a single ```json code block, shaped "
             '{"steps": [{"metric": name, "value": number}], "answer": {...}} exactly as the task specifies. '
@@ -713,7 +726,7 @@ def build_python_feedback(report, label, lang="python"):
         problems.append("Fehler: " + error.strip().splitlines()[-1])
     return (
         "\n".join(problems)
-        + f"\n\nAntworte mit dem vollständigen, korrigierten {'JSON' if lang in ('reasoning', 'texting') else lang}-Code in einem einzigen ```{'json' if lang in ('reasoning', 'texting') else lang} Codeblock. "
+        + f"\n\nAntworte mit dem vollständigen, korrigierten {'JSON' if lang in ('reasoning', 'texting', 'context', 'agents') else lang}-Code in einem einzigen ```{'json' if lang in ('reasoning', 'texting', 'context', 'agents') else lang} Codeblock. "
         "Keine Erklärungen außerhalb des Codeblocks."
     )
 
@@ -757,11 +770,11 @@ def summarize_attempts(attempts, corrections):
 
 def run_code_task(provider, task, max_corrections, tag="", progress=None):
     lang = task.get("lang") or "python"
-    text_lang = lang in ("reasoning", "texting")
+    text_lang = lang in ("reasoning", "texting", "context")
     fence = "json" if text_lang else lang
     run_check = run_php_check if lang == "php" else run_python_check
     run_static = run_php_static if lang == "php" else run_python_static
-    suffix = {"python": ".py", "php": ".php", "reasoning": ".json", "texting": ".json"}[lang]
+    suffix = {"python": ".py", "php": ".php", "reasoning": ".json", "texting": ".json", "context": ".json"}[lang]
     code_rule = code_output_rule(lang)
     phases = task.get("phases") or [{"prompt": task["prompt"]}]
     messages = [
@@ -792,7 +805,7 @@ def run_code_task(provider, task, max_corrections, tag="", progress=None):
                 candidate.write_text(code, encoding="utf-8")
                 try:
                     if text_lang:
-                        checks_dir = REASONING_CHECKS if lang == "reasoning" else TEXTING_CHECKS
+                        checks_dir = {"reasoning": REASONING_CHECKS, "texting": TEXTING_CHECKS, "context": CONTEXT_CHECKS}[lang]
                         report = run_json_check(checks_dir, lang.capitalize(), candidate, task)
                     else:
                         report = run_check(candidate, task, phase_index + 1)
@@ -871,6 +884,182 @@ def run_code_task(provider, task, max_corrections, tag="", progress=None):
         "static": static_summary(last_attempt.get("static")),
         "errors": last_attempt.get("errors", []),
         "warnings": last_attempt.get("warnings", []),
+        "attempts": attempts,
+        "final_code": last_attempt["code"],
+        "shots": {"a": None, "b": None},
+    }
+
+
+def run_agent_episode(provider, task, messages, env):
+    tools = task["agent_tools"]
+    max_rounds = task.get("max_rounds", 24)
+    max_tool_calls = task.get("max_tool_calls", 60)
+    tokens = {"prompt": 0, "completion": 0, "total": 0, "estimated": False}
+    cost_sum = 0.0
+    cost_complete = True
+    cost_estimated = False
+    api_seconds = 0.0
+    rounds = 0
+    final_content = None
+    budget_exhausted = False
+    while rounds < max_rounds:
+        check_cancel()
+        check_task_timeout(provider)
+        api_started = time.perf_counter()
+        response = provider.chat(messages, tools=tools)
+        api_seconds += time.perf_counter() - api_started
+        rounds += 1
+        for key in ("prompt", "completion", "total"):
+            tokens[key] += response["tokens"][key]
+        tokens["estimated"] = tokens["estimated"] or response["tokens"]["estimated"]
+        cost = response.get("cost") or {}
+        if isinstance(cost.get("usd"), (int, float)):
+            cost_sum += cost["usd"]
+            cost_estimated = cost_estimated or cost.get("source") == "estimated"
+        else:
+            cost_complete = False
+        message = response["message"]
+        tool_calls = message.get("tool_calls") or []
+        if not tool_calls:
+            final_content = response["content"]
+            break
+        assistant_msg = dict(message)
+        if assistant_msg.get("content") is None:
+            assistant_msg["content"] = ""
+        messages.append(assistant_msg)
+        for call in tool_calls:
+            check_cancel()
+            check_task_timeout(provider)
+            fn = call.get("function") or {}
+            result = env.execute(fn.get("name"), fn.get("arguments"))
+            messages.append({"role": "tool", "tool_call_id": call.get("id"), "content": json.dumps(result, ensure_ascii=False)})
+        if len(env.calls) > max_tool_calls:
+            budget_exhausted = True
+            break
+    else:
+        budget_exhausted = True
+    return {
+        "tokens": tokens,
+        "cost": {"usd": cost_sum if cost_complete else None, "source": ("estimated" if cost_estimated else "api") if cost_complete else None},
+        "api_s": round(api_seconds, 2),
+        "rounds": rounds,
+        "final_content": final_content,
+        "budget_exhausted": budget_exhausted,
+    }
+
+
+def run_agent_task(provider, task, max_corrections, tag="", progress=None):
+    env = AgentEnv(task["agent_env"])
+    messages = [
+        {"role": "system", "content": CODE_SYSTEM_PROMPT},
+        {"role": "user", "content": task["prompt"]},
+    ]
+    attempts = []
+    corrections = 0
+    last_report = {"passed": 0, "total": 0, "failures": [], "errors": []}
+    for attempt_index in range(max_corrections + 1):
+        check_cancel()
+        check_task_timeout(provider)
+        env.reset()
+        episode = run_agent_episode(provider, task, messages, env)
+        check_cancel()
+        code = extract_fenced(episode["final_content"], "json") if episode["final_content"] else None
+        steps = []
+        answer = None
+        if code:
+            try:
+                parsed = json.loads(code)
+                if isinstance(parsed, dict):
+                    steps = parsed.get("steps") or []
+                    answer = parsed.get("answer")
+            except ValueError:
+                pass
+        candidate_obj = {
+            "state": env.snapshot(),
+            "calls": env.calls,
+            "invalid_calls": env.invalid_calls,
+            "tool_calls": len(env.calls),
+            "rounds": episode["rounds"],
+            "final_answer_present": code is not None and answer is not None,
+            "steps": steps,
+            "answer": answer,
+        }
+        tmp_dir = Path(tempfile.mkdtemp(prefix="llmbench-agent-"))
+        candidate = tmp_dir / "candidate.json"
+        candidate.write_text(json.dumps(candidate_obj, ensure_ascii=False), encoding="utf-8")
+        try:
+            report = run_json_check(AGENTS_CHECKS, "Agents", candidate, task)
+        finally:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+        if episode["budget_exhausted"]:
+            report.setdefault("errors", []).append("Tool-Budget erschöpft: keine finale Antwort innerhalb des Runden-/Call-Limits")
+        pt = report.get("process_total") or 1
+        process = round(100 * (report.get("process_passed") or 0) / pt)
+        static_report = {"ok": True, "sloc": 0, "scores": {"static": process}, "totals": {"errors": len(report.get("failures") or []), "warnings": 0}, "density": {}, "complexity": {}, "duplication": {}, "messages": [], "duration_s": report.get("duration_s", 0)}
+        check_cancel()
+        total = report.get("total") or 0
+        score = round(100 * report.get("passed", 0) / total) if total else 0
+        agent_stats = {"tool_calls": len(env.calls), "invalid_calls": env.invalid_calls, "rounds": episode["rounds"]}
+        attempts.append({
+            "index": attempt_index,
+            "phase": 1,
+            "kind": "initial" if attempt_index == 0 else "korrektur",
+            "tokens": episode["tokens"],
+            "cost": episode["cost"],
+            "api_s": episode["api_s"],
+            "check_s": round(report.get("duration_s", 0), 2),
+            "static_s": 0,
+            "checks": {
+                "tests_passed": report.get("passed", 0),
+                "tests_total": total,
+                "no_errors": score == 100,
+                "has_content": code is not None,
+            },
+            "quality": score,
+            "fps": 0,
+            "diff_ratio": None,
+            "distinct_colors": None,
+            "load_ms": None,
+            "a11y": empty_a11y(),
+            "performance": empty_performance(),
+            "static_quality": process,
+            "static": static_report,
+            "errors": (report.get("failures") or []) + (report.get("errors") or []),
+            "warnings": [],
+            "code": code or "",
+            "agent": agent_stats,
+        })
+        if episode["final_content"]:
+            messages.append({"role": "assistant", "content": episode["final_content"]})
+        label = "Initial" if attempt_index == 0 else f"Korrektur {attempt_index}"
+        print(f"  {tag}{task['title']} · {label}: Tests {report.get('passed', 0)}/{total} · Prozess {process}% · Tool-Calls {len(env.calls)}", flush=True)
+        if progress:
+            progress({"phase": "attempt", "task": task["title"], "attempt": label, "quality": score, "code_quality": process})
+        last_report = report
+        if score == 100:
+            break
+        if attempt_index == max_corrections:
+            break
+        corrections += 1
+        messages.append({"role": "user", "content": build_python_feedback(report, label, "agents")})
+    summary = summarize_attempts(attempts, corrections)
+    last_attempt = attempts[-1]
+    return {
+        "id": task["id"],
+        "title": task["title"],
+        "lang": "agents",
+        "solid_task": False,
+        **summary,
+        "fps": 0,
+        "checks": last_attempt["checks"],
+        "tests": {"passed": last_report.get("passed", 0), "total": last_report.get("total") or 0},
+        "debug": None,
+        "agent": last_attempt["agent"],
+        "a11y": empty_a11y(),
+        "performance": empty_performance(),
+        "static": static_summary(last_attempt.get("static")),
+        "errors": last_attempt.get("errors", []),
+        "warnings": [],
         "attempts": attempts,
         "final_code": last_attempt["code"],
         "shots": {"a": None, "b": None},
@@ -1085,7 +1274,7 @@ def execute_run(provider, tasks, max_corrections, quick, demo, temperature=None,
             timer.daemon = True
             timer.start()
         try:
-            result = run_code_task(provider, task, max_corrections, tag, progress) if task.get("lang") in ("python", "php", "reasoning", "texting") else run_task(provider, task, max_corrections, run_id, quick, tag, progress)
+            result = run_agent_task(provider, task, max_corrections, tag, progress) if task.get("lang") == "agents" else (run_code_task(provider, task, max_corrections, tag, progress) if task.get("lang") in ("python", "php", "reasoning", "texting", "context") else run_task(provider, task, max_corrections, run_id, quick, tag, progress))
             task_results.append(result)
             if progress:
                 progress({"phase": "task_done", "task": task["title"], "completed": index + 1, "quality": result["quality"], "success": result["success"], "code_quality": result.get("static_quality")})

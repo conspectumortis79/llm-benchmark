@@ -19,6 +19,18 @@ direct comparison between the tested models:
   no givens) and exact permanent counting of an 8×8 matrix. Answers are JSON with
   verifiable intermediate steps; the process quality enters the quality factor like code
   quality does.
+- **Agents & Tool Use** – three multi-step tool-calling tasks against deterministic mock
+  environments: reorganize a filesystem (move/rename/delete + manifest), repair a record
+  store (derive fields, normalize types, deduplicate, write an audit record) and book six
+  meetings at the exact cost optimum under capacity/slot/budget constraints. The model
+  works through OpenAI-style function calls; the checker verifies the real final
+  environment state, call validity and budgets – the model cannot fake the result.
+- **Long Context** – three tasks over generated ~62k-token documents that test whether the
+  advertised context window holds up in depth: multi-needle retrieval with near-miss
+  entities, cross-reference joins over four distant sections, and strict state tracking
+  over 700 ordered mutations with checkpoints. Answers are exact-match JSON against
+  offline ground truth. Note: every attempt re-sends the full document, so this group
+  costs noticeably more input tokens than the others.
 
 Which groups run is chosen per test in the "New test" drawer; results are browsed per group
 via tab badges above the report views.
@@ -97,10 +109,13 @@ A complete explanation of all formulas, raw values and limits lives in
   - Functional quality = share of passed hidden tests; the quality factor keeps the same
     60% functional / 40% static weighting, so coding results feed ranking, token scatter
     and comparison exactly like the physics results
-- **Reasoning & Texting tasks**: deterministic JSON verification (`checks/reasoning/`,
-  `checks/texting/`) against hidden reference answers; functional quality = share of passed
-  checks, and the share of verified intermediate steps (process quality) enters the quality
-  factor in place of static code quality (same 60% / 40% weighting)
+- **Reasoning, Texting, Long Context & Agents tasks**: deterministic JSON verification
+  (`checks/reasoning/`, `checks/texting/`, `checks/context/`, `checks/agents/`) against
+  hidden reference answers or the recorded final environment state; functional quality =
+  share of passed checks, and the share of verified intermediate steps (process quality)
+  enters the quality factor in place of static code quality (same 60% / 40% weighting).
+  Agents tasks run a tool loop (max. 24 API rounds and a per-task tool-call budget);
+  invalid calls, budget overruns and a missing final answer cost checks
 - **Static code quality**: separate check on the actually executed `candidate.html`
   - ESLint with `@eslint/js`, `eslint-plugin-html`, `eslint-plugin-sonarjs` and
     `eslint-plugin-no-unsanitized`: JS errors, unused variables, complexity,
@@ -156,11 +171,12 @@ A complete explanation of all formulas, raw values and limits lives in
   `match` statements and modern type syntax)
 - PHP CLI for the Coding group's PHP tasks (the Docker image ships PHP 8.5 via the sury
   repository; without a local `php` binary the PHP tasks cannot run, while Physics,
-  Python, Reasoning and Texting still work)
+  Python, Reasoning, Texting, Agents and Long Context still work)
 - Node.js ≥ 22.22.2 (ESLint 10 and Stylelint 18 require this version)
 - npm dependencies: `npm install` (ESLint, HTML-Validate, Stylelint, axe-core, jscpd, Prettier)
 - Chromium/Chrome: found automatically (Playwright cache `~/Library/Caches/ms-playwright`,
-  `/Applications/Google Chrome.app`, …). Alternatively set `CHROME_PATH=/path/to/binary`.
+  `/Applications/Google Chrome.app`, …). If no browser is present, install one with
+  `npx playwright install chromium`. Alternatively set `CHROME_PATH=/path/to/binary`.
 - CA certificates for HTTPS: the Docker image installs `ca-certificates`. If the trust
   store is still missing (e.g. minimal Python installations), the code automatically
   loads an existing system bundle (`/etc/ssl/cert.pem`, `/etc/ssl/certs/ca-certificates.crt`,
@@ -249,6 +265,8 @@ python3 bench.py run --model llama3.1 --base-url http://localhost:11434/v1 --api
 python3 bench.py run --model my-model --tasks fractal_tree,murmuration --max-corrections 5
 python3 bench.py run --model my-model --tasks py_sheet,py_debug,py_refactor,php_sheet,php_debug,php_refactor
 python3 bench.py run --model my-model --tasks r_roster,r_knapsack,t_rewrite,t_extract
+python3 bench.py run --model my-model --tasks a_files,a_records,a_booking
+python3 bench.py run --model my-model --tasks c_needle,c_crossref,c_statetrack
 python3 bench.py run --model my-model --timeout-min 5          skip tasks hanging longer than 5 minutes
 python3 bench.py run --provider deepseek --model deepseek-flash
 python3 bench.py run --models "deepseek::deepseek-flash,qwen_tokenplan::qwen4-max,minimax::MiniMax-M4"
@@ -433,10 +451,12 @@ eslint.config.mjs  ESLint rules for generated HTML/JS solutions
 package.json    Node dependencies and start scripts
 package-lock.json  pinned Node dependencies
 tasks.py        task prompts: six physics animations + six coding tasks (Python/PHP build,
-                feature, debug, refactor) + eight reasoning + six texting tasks
+                feature, debug, refactor) + eight reasoning + six texting + three agents
+                + three long-context tasks
                 + reference/demo animations
 checks/         hidden acceptance tests and static analyzers for Python and PHP,
-                deterministic JSON verifiers + reference answers for Reasoning/Texting
+                deterministic JSON verifiers + reference answers for Reasoning/Texting/Context,
+                mock environments + state verifiers for Agents (agents/environment.py)
 config.json     provider configuration (OpenRouter api_key/base_url, providers.{minimax,deepseek,qwen_tokenplan,glm,kimi}), local with chmod 600
 models_cache.json  cached model lists per provider (24 h, versioned)
 results/        one JSON per run (raw data)

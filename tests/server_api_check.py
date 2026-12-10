@@ -159,6 +159,13 @@ def main():
     assert by_model["kimi-k3.1-pro"].chat_path == "/chat/completions"
     print("PASS POST /api/run glm kimi")
 
+    RECORDED.clear()
+    status, payload = call(base, "POST", "/api/run", {"models": [{"id": "deepseek-flash", "provider": "deepseek"}], "tasks": ["a_files", "c_needle"], "quick": True})
+    assert status == 200, payload
+    job = wait_job_done(base)
+    assert set(job["models"]) == {"deepseek-flash"}
+    print("PASS POST /api/run neue Gruppen")
+
     call(base, "POST", "/api/config", {"provider": "minimax", "api_key": "sk-mm-test"})
     status, err = call(base, "POST", "/api/run", {"models": [{"id": "MiniMax-M4", "provider": "minimax"}], "tasks": ["fractal_tree"], "temperature": 1.5})
     assert status == 400 and "MiniMax" in err["error"] and "(0, 1]" in err["error"], err
