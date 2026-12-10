@@ -1,6 +1,6 @@
 window.LLMBENCH_I18N = {
   de: {
-    'app.title': 'LLM Code-Benchmark',
+    'app.title': 'LLM Benchmark',
     'app.language': 'Sprache',
     'app.meta': '{runs} Runs · {models} Modelle · Stand: {date}',
     'app.serverInfo': 'Server: http://{ip}:{port} (Netz) · http://127.0.0.1:{port} (Host) · Bind {bind}:{port} · Host {hostname}',
@@ -20,7 +20,7 @@ window.LLMBENCH_I18N = {
 
     'overview.title': 'Übersicht',
     'overview.sub': 'Die Entscheidungsseite: Wer liefert brauchbaren Code bei geringem Token-Verbrauch? Details eine Ebene tiefer (Preis und Zeit werden ebenfalls angezeigt).',
-    'overview.intro': 'LLM Code-Benchmark vergleicht Sprachmodelle in sechs wählbaren Testgruppen: Physik & Animation (Browser-Code), Coding (Python/PHP mit verdeckten Tests und SOLID), Reasoning (exakt verifizierte Logik- und Optimierungsaufgaben), Texting (Text-Constraints wie Akrostichon, Lipogramm und Minimal-Edits), Agents & Tool Use (mehrschrittiges Function-Calling gegen deterministische Mock-Umgebungen) und Long Context (exakte Treffer-Suche, Querverweise und State-Tracking über ~62k-Token-Dokumente). Je Gruppe fließen funktionale Checks, Code- oder Prozessqualität und qualitätsbereinigte Kosten in Rangliste und Token-vs-Qualitäts-Faktor ein. So siehst du, welches Modell nicht nur billig oder schnell ist, sondern wirklich brauchbare Ergebnisse liefert.',
+    'overview.intro': 'LLM Benchmark vergleicht Sprachmodelle in sechs wählbaren Testgruppen: Physik & Animation (Browser-Code), Coding (Python/PHP mit verdeckten Tests und SOLID), Reasoning (exakt verifizierte Logik- und Optimierungsaufgaben), Texting (Text-Constraints wie Akrostichon, Lipogramm und Minimal-Edits), Agents & Tool Use (mehrschrittiges Function-Calling gegen deterministische Mock-Umgebungen) und Long Context (exakte Treffer-Suche, Querverweise und State-Tracking über ~62k-Token-Dokumente). Je Gruppe fließen funktionale Checks, Code- oder Prozessqualität und qualitätsbereinigte Kosten in Rangliste und Token-vs-Qualitäts-Faktor ein. So siehst du, welches Modell nicht nur billig oder schnell ist, sondern wirklich brauchbare Ergebnisse liefert.',
     'overview.calloutQuality': 'Beste Qualität',
     'overview.calloutPrice': 'Bester Effektivpreis',
     'overview.calloutSpeed': 'Schnellste Ausgabe',
@@ -414,7 +414,7 @@ window.LLMBENCH_I18N = {
     'error.noBrowser': 'Kein Chromium/Chrome gefunden. CHROME_PATH setzen oder Playwright-Browser installieren.'
   },
   en: {
-    'app.title': 'LLM Code-Benchmark',
+    'app.title': 'LLM Benchmark',
     'app.language': 'Language',
     'app.meta': '{runs} runs · {models} models · Updated: {date}',
     'app.serverInfo': 'Server: http://{ip}:{port} (network) · http://127.0.0.1:{port} (host) · Bind {bind}:{port} · Host {hostname}',
@@ -434,7 +434,7 @@ window.LLMBENCH_I18N = {
 
     'overview.title': 'Overview',
     'overview.sub': 'The decision page: who delivers usable code with low token usage? Details one level down (price and time are shown as well).',
-    'overview.intro': 'LLM Code-Benchmark compares language models across six selectable test groups: Physics & Animation (browser code), Coding (Python/PHP with hidden tests and SOLID), Reasoning (exactly verified logic and optimization tasks), Texting (text constraints such as acrostics, lipograms and minimal edits), Agents & Tool Use (multi-step function calling against deterministic mock environments) and Long Context (exact-match retrieval, cross-references and state tracking over ~62k-token documents). Per group, functional checks, code or process quality and quality-adjusted costs feed the ranking and the token-vs-quality-factor scatter. It shows which model delivers truly usable results, not just cheap or fast output.',
+    'overview.intro': 'LLM Benchmark compares language models across six selectable test groups: Physics & Animation (browser code), Coding (Python/PHP with hidden tests and SOLID), Reasoning (exactly verified logic and optimization tasks), Texting (text constraints such as acrostics, lipograms and minimal edits), Agents & Tool Use (multi-step function calling against deterministic mock environments) and Long Context (exact-match retrieval, cross-references and state tracking over ~62k-token documents). Per group, functional checks, code or process quality and quality-adjusted costs feed the ranking and the token-vs-quality-factor scatter. It shows which model delivers truly usable results, not just cheap or fast output.',
     'overview.calloutQuality': 'Best quality',
     'overview.calloutPrice': 'Best effective price',
     'overview.calloutSpeed': 'Fastest output',
@@ -828,7 +828,7 @@ window.LLMBENCH_I18N = {
     'error.noBrowser': 'No Chromium/Chrome found. Set CHROME_PATH or install a Playwright browser.'
   },
   es: {
-    'app.title': 'LLM Code-Benchmark',
+    'app.title': 'LLM Benchmark',
     'app.language': 'Idioma',
     'app.meta': '{runs} ejecuciones · {models} modelos · Actualizado: {date}',
     'app.serverInfo': 'Servidor: http://{ip}:{port} (red) · http://127.0.0.1:{port} (host) · Bind {bind}:{port} · Host {hostname}',
@@ -848,7 +848,7 @@ window.LLMBENCH_I18N = {
 
     'overview.title': 'Resumen',
     'overview.sub': 'La página de decisión: ¿quién entrega código útil con poco consumo de tokens? Los detalles, un nivel más abajo (el precio y el tiempo también se muestran).',
-    'overview.intro': 'LLM Code-Benchmark compara modelos de lenguaje en seis grupos de pruebas seleccionables: Física y Animación (código en navegador), Coding (Python/PHP con tests ocultos y SOLID), Reasoning (tareas de lógica y optimización verificadas con exactitud), Texting (restricciones de texto como acrósticos, lipogramas y ediciones mínimas), Agentes y herramientas (function calling de varios pasos contra entornos simulados deterministas) y Contexto largo (recuperación exacta, referencias cruzadas y seguimiento de estado sobre documentos de ~62k tokens). Por grupo, los checks funcionales, la calidad de código o de proceso y el coste ajustado por calidad alimentan el ranking y el gráfico de tokens vs factor de calidad. Así ves qué modelo entrega resultados realmente útiles, no solo baratos o rápidos.',
+    'overview.intro': 'LLM Benchmark compara modelos de lenguaje en seis grupos de pruebas seleccionables: Física y Animación (código en navegador), Coding (Python/PHP con tests ocultos y SOLID), Reasoning (tareas de lógica y optimización verificadas con exactitud), Texting (restricciones de texto como acrósticos, lipogramas y ediciones mínimas), Agentes y herramientas (function calling de varios pasos contra entornos simulados deterministas) y Contexto largo (recuperación exacta, referencias cruzadas y seguimiento de estado sobre documentos de ~62k tokens). Por grupo, los checks funcionales, la calidad de código o de proceso y el coste ajustado por calidad alimentan el ranking y el gráfico de tokens vs factor de calidad. Así ves qué modelo entrega resultados realmente útiles, no solo baratos o rápidos.',
     'overview.calloutQuality': 'Mejor calidad',
     'overview.calloutPrice': 'Mejor precio efectivo',
     'overview.calloutSpeed': 'Salida más rápida',
@@ -1242,7 +1242,7 @@ window.LLMBENCH_I18N = {
     'error.noBrowser': 'No se encontró Chromium/Chrome. Configura CHROME_PATH o instala un navegador de Playwright.'
   },
   fr: {
-    'app.title': 'LLM Code-Benchmark',
+    'app.title': 'LLM Benchmark',
     'app.language': 'Langue',
     'app.meta': '{runs} runs · {models} modèles · Mis à jour : {date}',
     'app.serverInfo': 'Serveur : http://{ip}:{port} (réseau) · http://127.0.0.1:{port} (hôte) · Bind {bind}:{port} · Hôte {hostname}',
@@ -1260,7 +1260,7 @@ window.LLMBENCH_I18N = {
     'common.empty': 'Aucun modèle sélectionné.',
     'overview.title': 'Aperçu',
     'overview.sub': 'La page de décision : qui livre du code utilisable avec peu de tokens ? Détails un niveau plus bas (prix et durée affichés aussi).',
-    'overview.intro': 'LLM Code-Benchmark compare les modèles de langage sur six groupes de tests sélectionnables : Physique & Animation (code navigateur), Coding (Python/PHP avec tests cachés et SOLID), Reasoning (tâches de logique et d’optimisation vérifiées exactement), Texting (contraintes de texte comme acrostiches, lipogrammes et éditions minimales), Agents & outils (appels de fonctions multi-étapes contre des environnements simulés déterministes) et Contexte long (récupération exacte, références croisées et suivi d’état sur des documents de ~62k tokens). Par groupe, les checks fonctionnels, la qualité de code ou de processus et les coûts ajustés par la qualité alimentent le classement et le nuage tokens vs facteur de qualité. On voit ainsi quel modèle livre des résultats vraiment utilisables, pas seulement bon marché ou rapides.',
+    'overview.intro': 'LLM Benchmark compare les modèles de langage sur six groupes de tests sélectionnables : Physique & Animation (code navigateur), Coding (Python/PHP avec tests cachés et SOLID), Reasoning (tâches de logique et d’optimisation vérifiées exactement), Texting (contraintes de texte comme acrostiches, lipogrammes et éditions minimales), Agents & outils (appels de fonctions multi-étapes contre des environnements simulés déterministes) et Contexte long (récupération exacte, références croisées et suivi d’état sur des documents de ~62k tokens). Par groupe, les checks fonctionnels, la qualité de code ou de processus et les coûts ajustés par la qualité alimentent le classement et le nuage tokens vs facteur de qualité. On voit ainsi quel modèle livre des résultats vraiment utilisables, pas seulement bon marché ou rapides.',
     'overview.calloutQuality': 'Meilleure qualité',
     'overview.calloutPrice': 'Meilleur prix effectif',
     'overview.calloutSpeed': 'Sortie la plus rapide',

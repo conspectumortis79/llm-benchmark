@@ -1,4 +1,4 @@
-# LLM Code-Benchmark
+# LLM Benchmark
 
 Tests LLMs in selectable task groups and shows the results as a clear HTML report with a
 direct comparison between the tested models:
