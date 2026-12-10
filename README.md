@@ -47,41 +47,41 @@ a ranking by quality factor and a scatter plot of token usage vs. quality factor
 equal point sizes, total cost in $ and total duration in s as a label at each point,
 target zone bottom right (high quality with few tokens):
 
-![Overview with ranking and token scatter](docs/screenshot-uebersicht.png?v=3)
+![Overview with ranking and token scatter](docs/screenshot-uebersicht.png?v=5)
 
 **New test** – the drawer (right) with the attached test-control panel: the configured
 providers appear as compact chips (two per row, equal size, balance badge where the provider
 offers one), below them the merged model list of all providers, the task groups and the
 options; pick up to 4 models, toggle the groups, then start:
 
-![New test drawer with provider chips, model selection, group cards and options](docs/screenshot-test-drawer.png?v=4)
+![New test drawer with provider chips, model selection, group cards and options](docs/screenshot-test-drawer.png?v=5)
 
 Clicking a provider chip opens its details – masked key, balance, Base URL – with "change"
 and "remove"; the key editor (key + Base URL) opens in the same place:
 
-![Provider chip expanded with key, balance and Base URL](docs/screenshot-test-provider.png?v=4)
+![Provider chip expanded with key, balance and Base URL](docs/screenshot-test-provider.png?v=5)
 
 **Metric comparison** – grouped, collapsible table (Function, Code quality,
 Browser & a11y, Economics) with all metrics, best value marked green,
 ⓘ icons explain every metric on hover:
 
-![Direct comparison of two models](docs/screenshot-vergleich.png?v=3)
+![Direct comparison of two models](docs/screenshot-vergleich.png?v=5)
 
 **Task matrix** – screenshot, functional quality, code quality, tokens, time
 and effective price per task and model; clicking a cell opens the detail drawer
 with frames, metrics, attempt history and code:
 
-![Task matrix with screenshots per model](docs/screenshot-matrix.png?v=3)
+![Task matrix with screenshots per model](docs/screenshot-matrix.png?v=5)
 
 **Live comparison** – both animations run sandboxed side by side in the browser,
 task selectable via dropdown:
 
-![Live comparison of two animations](docs/screenshot-live.png?v=3)
+![Live comparison of two animations](docs/screenshot-live.png?v=5)
 
 **Detail drawer** – result (frames + check pills), metrics with ⓘ explanations,
 attempts as a timeline with error messages and code, star rating and live preview:
 
-![Detail drawer with metrics](docs/screenshot-drawer.png?v=3)
+![Detail drawer with metrics](docs/screenshot-drawer.png?v=5)
 
 ## What is measured
 

@@ -2157,7 +2157,7 @@ def command_serve(args):
 def main():
     if sys.version_info < (3, 10):
         raise SystemExit(f"Python >= 3.10 erforderlich (gefunden: {sys.version.split()[0]}). Die Python-Coding-Checks verwenden match-Statements und moderne Typsyntax.")
-    parser = argparse.ArgumentParser(description="LLM-Code-Benchmark für Animations-Prompts")
+    parser = argparse.ArgumentParser(description="LLM-Code-Benchmark: testet LLMs in sechs Task-Gruppen (Physik & Animation, Coding, Reasoning, Texting, Agents & Tool Use, Long Context) mit deterministischen Checks und vergleicht die Modelle im HTML-Report")
     sub = parser.add_subparsers(dest="command", required=True)
 
     run_parser = sub.add_parser("run", help="Echtes LLM über OpenAI-kompatible API testen (bis zu 4 parallel)")
