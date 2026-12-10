@@ -4,7 +4,6 @@ import random
 import subprocess
 import sys
 import tempfile
-from fractions import Fraction
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent
@@ -126,46 +125,6 @@ fixtures["knapsack"] = {"items": items, "capacity": capacity, "conflicts": confl
 tw = sum(it["weight"] for it in items if it["id"] in opt_sel)
 references["r_knapsack"] = {"steps": [{"metric": "total_weight", "value": tw}, {"metric": "total_value", "value": opt_val}, {"metric": "item_count", "value": len(opt_sel)}], "answer": {"selected": opt_sel}}
 
-houses = [1, 2, 3, 4, 5]
-solution = {
-    1: {"color": "yellow", "nation": "norwegian", "drink": "water", "smoke": "dunhill", "pet": "cats"},
-    2: {"color": "blue", "nation": "dane", "drink": "tea", "smoke": "blend", "pet": "horses"},
-    3: {"color": "red", "nation": "brit", "drink": "milk", "smoke": "pallmall", "pet": "birds"},
-    4: {"color": "green", "nation": "german", "drink": "coffee", "smoke": "prince", "pet": "fish"},
-    5: {"color": "white", "nation": "swede", "drink": "beer", "smoke": "bluemaster", "pet": "dogs"},
-}
-clues = [
-    ("nation", "brit", "color", "red"),
-    ("nation", "swede", "pet", "dogs"),
-    ("nation", "dane", "drink", "tea"),
-    ("color", "green", "drink", "coffee"),
-    ("smoke", "pallmall", "pet", "birds"),
-    ("color", "yellow", "smoke", "dunhill"),
-    ("nation", "german", "smoke", "prince"),
-    ("smoke", "bluemaster", "drink", "beer"),
-]
-clues += [
-    ("next", "smoke", "blend", "pet", "cats"),
-    ("next", "smoke", "dunhill", "pet", "horses"),
-    ("next", "nation", "norwegian", "color", "blue"),
-    ("next", "smoke", "blend", "drink", "water"),
-]
-clues += [
-    ("left_of", "color", "green", "color", "white"),
-    ("middle", "drink", "milk"),
-    ("first", "nation", "norwegian"),
-]
-extra = [
-    ("nation", "norwegian", "drink", "water"),
-    ("color", "green", "nation", "german"),
-    ("pet", "fish", "smoke", "prince"),
-    ("drink", "beer", "nation", "swede"),
-    ("color", "white", "pet", "dogs"),
-    ("smoke", "blend", "nation", "dane"),
-]
-fixtures["zebra"] = {"houses": houses, "attrs": ["color", "nation", "drink", "smoke", "pet"], "clues": clues + extra}
-references["r_zebra"] = {"steps": [{"metric": "clues_satisfied", "value": len(clues + extra)}, {"metric": "houses_filled", "value": 5}], "answer": {"grid": {str(h): solution[h] for h in houses}}}
-
 snippet = '''import sys
 from functools import lru_cache
 
@@ -207,16 +166,6 @@ expected_stdout = proc.stdout
 fixtures["stdout"] = {"snippet": snippet, "expected_stdout": expected_stdout}
 lines = expected_stdout.strip().split("\n")
 references["r_stdout"] = {"steps": [{"metric": "line_count", "value": len(lines)}, {"metric": "exit_code", "value": proc.returncode}], "answer": {"stdout": expected_stdout}}
-
-p_a = Fraction(5, 12)
-p_b_given_a = Fraction(4, 11)
-p_b_given_not_a = Fraction(5, 11)
-p_b = p_a * p_b_given_a + (1 - p_a) * p_b_given_not_a
-p_c_given_b = Fraction(3, 10)
-p_d_given_bc = Fraction(2, 9)
-final = p_b * p_c_given_b * p_d_given_bc
-fixtures["fraction"] = {"intermediates": {"p_a": str(p_a), "p_b_given_a": str(p_b_given_a), "p_b_given_not_a": str(p_b_given_not_a), "p_b": str(p_b), "p_c_given_b": str(p_c_given_b), "p_d_given_bc": str(p_d_given_bc)}, "final": str(final)}
-references["r_fraction"] = {"steps": [{"metric": k, "value": str(v)} for k, v in fixtures["fraction"]["intermediates"].items()], "answer": {"fraction": str(final)}}
 
 buggy = '''def search_rotated(nums, target):
     lo, hi = 0, len(nums) - 1
@@ -336,4 +285,3 @@ print("fixtures + references geschrieben")
 print("knapsack optimum:", opt_val, "selection:", opt_sel)
 print("counterexample:", counter, "actual:", actual)
 print("stdout lines:", len(lines))
-print("final fraction:", final)

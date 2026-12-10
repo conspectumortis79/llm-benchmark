@@ -264,17 +264,9 @@ A per-task verifier (`checks/reasoning/verify.py`) recomputes everything indepen
 - **r_knapsack – exact optimization:** 24 items with weights/values plus conflict pairs;
   checks: validity, capacity, conflicts, and reaching the embedded exact optimum
   (computed offline by branch & bound). Process metrics: weight, value, item count.
-- **r_zebra – logic grid:** 5 houses × 5 attributes with 21 clues (incl. next-to/left-of/
-  middle/first); one check per clue plus completeness. Process metrics: satisfied clues,
-  filled houses. The prompt lists the canonical value vocabulary; the verifier normalizes
-  case and spacing (e.g. "Pall Mall" == "pallmall"), so correct solutions in natural
-  spelling are not penalized.
 - **r_stdout – program prediction:** exact stdout of a tricky snippet (memo mutation,
   generators, float equality); the verifier executes the snippet sandboxed and compares
   line by line. Process metrics: line count, exit code.
-- **r_fraction – exact probability:** total probability plus event chain; the final answer
-  must equal the embedded exact reduced fraction. Process metrics: the six intermediate
-  probabilities.
 - **r_counterexample – invariant refutation:** a claimed invariant of a rotated-array
   search is false because the domain is ANY permutation of 0..n-1 (not only rotations of
   the sorted array); the submitted counterexample must be in-domain, execute, and actually

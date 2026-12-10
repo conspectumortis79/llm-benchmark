@@ -13,9 +13,9 @@ direct comparison between the tested models:
   counts + acrostic), cross-thread extraction with relative dates and arithmetic, budgeted
   faithful summary, double-lipogram de-escalation, multi-question thread reply, and
   minimal-diff editing.
-- **Reasoning** – eight complex, deterministically verified reasoning tasks: constraint
-  scheduling, exact knapsack optimization, a 21-clue logic grid, exact program-output
-  prediction, exact probability chains, counterexample search, Killer Sudoku (14 sum-cages,
+- **Reasoning** – six complex, deterministically verified reasoning tasks: constraint
+  scheduling, exact knapsack optimization, exact program-output
+  prediction, counterexample search, Killer Sudoku (14 sum-cages,
   no givens) and exact permanent counting of an 8×8 matrix. Answers are JSON with
   verifiable intermediate steps; the process quality enters the quality factor like code
   quality does.
@@ -451,7 +451,7 @@ eslint.config.mjs  ESLint rules for generated HTML/JS solutions
 package.json    Node dependencies and start scripts
 package-lock.json  pinned Node dependencies
 tasks.py        task prompts: six physics animations + six coding tasks (Python/PHP build,
-                feature, debug, refactor) + eight reasoning + six texting + three agents
+                feature, debug, refactor) + six reasoning + six texting + three agents
                 + three long-context tasks
                 + reference/demo animations
 checks/         hidden acceptance tests and static analyzers for Python and PHP,

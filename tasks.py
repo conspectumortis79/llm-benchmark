@@ -214,21 +214,6 @@ TASKS = [
         ),
     },
     {
-        "id": "r_zebra",
-        "title": "Logik-Raster",
-        "lang": "reasoning",
-        "prompt": (
-            "Deduce the full assignment of a 5-house logic grid. Attributes and canonical values: color (yellow, blue, red, green, white), nation (norwegian, dane, brit, german, swede), drink (water, tea, milk, coffee, beer), smoke (dunhill, blend, pallmall, prince, bluemaster), pet (cats, horses, birds, fish, dogs). Natural capitalization/spacing (e.g. Pall Mall) is accepted. Clues: "
-            "Brit lives in red house; Swede keeps dogs; Dane drinks tea; green house drinks coffee; Pall Mall smoker keeps birds; "
-            "yellow house smokes Dunhill; German smokes Prince; Blue Master smoker drinks beer; Blend smoker lives next to cats keeper; "
-            "Dunhill smoker lives next to horses keeper; Norwegian lives next to blue house; Blend smoker lives next to water drinker; "
-            "green house is immediately left of white house; middle house drinks milk; first house is Norwegian; "
-            "Norwegian drinks water; green house is German; fish keeper smokes Prince; beer drinker is Swede; white house keeps dogs; Blend smoker is Dane. "
-            "Reply with one ```json code block: {\"steps\": [{\"metric\": \"clues_satisfied\", \"value\": n}, {\"metric\": \"houses_filled\", \"value\": n}], "
-            "\"answer\": {\"grid\": {\"1\": {\"color\": ..., \"nation\": ..., \"drink\": ..., \"smoke\": ..., \"pet\": ...}, ... \"5\": {...}}}}."
-        ),
-    },
-    {
         "id": "r_stdout",
         "title": "Programm-Vorhersage",
         "lang": "reasoning",
@@ -236,16 +221,6 @@ TASKS = [
             "Predict the EXACT stdout of this Python program (reason about memoization mutation, generators, float equality):\n\n```python\n"
             + REASONING_FIXTURES["stdout"]["snippet"]
             + "```\n\nReply with one ```json code block: {\"steps\": [{\"metric\": \"line_count\", \"value\": n}, {\"metric\": \"exit_code\", \"value\": n}], \"answer\": {\"stdout\": \"<exact stdout including newlines>\"}}."
-        ),
-    },
-    {
-        "id": "r_fraction",
-        "title": "Exakte Wahrscheinlichkeit",
-        "lang": "reasoning",
-        "prompt": (
-            "Given P(A)=5/12, P(B|A)=4/11, P(B|not A)=5/11, P(C|B)=3/10, P(D|B and C)=2/9. "
-            "Compute P(B and C and D) as an EXACT reduced fraction using total probability for P(B). "
-            "Reply with one ```json code block: {\"steps\": [{\"metric\": \"p_a\", \"value\": \"5/12\"}, {\"metric\": \"p_b_given_a\", \"value\": \"4/11\"}, {\"metric\": \"p_b_given_not_a\", \"value\": \"5/11\"}, {\"metric\": \"p_b\", \"value\": \"...\"}, {\"metric\": \"p_c_given_b\", \"value\": \"3/10\"}, {\"metric\": \"p_d_given_bc\", \"value\": \"2/9\"}], \"answer\": {\"fraction\": \"p/q\"}} (reduced)."
         ),
     },
     {

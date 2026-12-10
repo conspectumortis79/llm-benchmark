@@ -1,9 +1,7 @@
 import json
-import re
 import subprocess
 import sys
 import tempfile
-from fractions import Fraction
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -85,49 +83,6 @@ def verify_knapsack(answer, steps):
     return checks, process_check(steps, list(rec), rec)
 
 
-def norm_val(v):
-    return re.sub(r"[^a-z0-9]", "", str(v).lower())
-
-
-def clue_ok(clue, grid):
-    def house(attr, val):
-        for h, attrs in grid.items():
-            if norm_val((attrs or {}).get(attr)) == norm_val(val):
-                return int(h)
-        return None
-    if clue[0] == "next":
-        _, a, va, b, vb = clue
-        ha, hb = house(a, va), house(b, vb)
-        return ha is not None and hb is not None and abs(ha - hb) == 1
-    if clue[0] == "left_of":
-        _, a, va, b, vb = clue
-        ha, hb = house(a, va), house(b, vb)
-        return ha is not None and hb is not None and hb == ha + 1
-    if clue[0] == "middle":
-        _, a, va = clue
-        return house(a, va) == 3
-    if clue[0] == "first":
-        _, a, va = clue
-        return house(a, va) == 1
-    a, va, b, vb = clue
-    ha, hb = house(a, va), house(b, vb)
-    return ha is not None and ha == hb
-
-
-def verify_zebra(answer, steps):
-    f = FIX["zebra"]
-    grid = (answer or {}).get("grid") or {}
-    checks = [(f"clue_{i}", clue_ok(c, grid)) for i, c in enumerate(f["clues"])]
-    for attr in f["attrs"]:
-        vals = [(grid.get(str(h)) or {}).get(attr) for h in f["houses"]]
-        checks.append((f"complete_{attr}", all(vals) and len({norm_val(v) for v in vals}) == len(f["houses"])))
-    checks.append(("houses_present", all(str(h) in grid for h in f["houses"])))
-    satisfied = sum(1 for c in f["clues"] if clue_ok(c, grid))
-    filled = sum(1 for h in f["houses"] if all((grid.get(str(h)) or {}).get(a) for a in f["attrs"]))
-    rec = {"clues_satisfied": satisfied, "houses_filled": filled}
-    return checks, process_check(steps, list(rec), rec)
-
-
 def run_snippet(snippet):
     with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as fh:
         fh.write(snippet)
@@ -145,22 +100,6 @@ def verify_stdout(answer, steps):
     checks += [(f"line_{i}", i < len(got) and got[i] == w) for i, w in enumerate(want)]
     rec = {"line_count": len(out.strip().split("\n")), "exit_code": code}
     return checks, process_check(steps, list(rec), rec)
-
-
-def verify_fraction(answer, steps):
-    f = FIX["fraction"]
-    raw = (answer or {}).get("fraction") or ""
-    try:
-        val = Fraction(raw)
-        exact = val == Fraction(f["final"])
-        reduced = "/" in raw and Fraction(raw).numerator == val.numerator and Fraction(raw).denominator == val.denominator and str(val) == raw.strip()
-    except (ValueError, ZeroDivisionError):
-        exact = reduced = False
-    required = list(f["intermediates"])
-    reported = {s.get("metric"): s.get("value") for s in steps if isinstance(s, dict)}
-    checks = [("final_exact", exact), ("final_reduced", reduced), ("steps_present", all(k in reported for k in required))]
-    ok = sum(1 for k in required if str(reported.get(k)) == f["intermediates"][k])
-    return checks, (ok, len(required))
 
 
 def verify_counterexample(answer, steps):
@@ -230,9 +169,7 @@ def verify_permanent(answer, steps):
 VERIFIERS = {
     "r_roster": verify_roster,
     "r_knapsack": verify_knapsack,
-    "r_zebra": verify_zebra,
     "r_stdout": verify_stdout,
-    "r_fraction": verify_fraction,
     "r_counterexample": verify_counterexample,
     "r_killer": verify_killer,
     "r_permanent": verify_permanent,
