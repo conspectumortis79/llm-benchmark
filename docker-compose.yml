@@ -1,0 +1,18 @@
+services:
+  llmbench:
+    build: .
+    ports:
+      - "8790:8790"
+    environment:
+      LLMBENCH_DATA_DIR: /data
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      MINIMAX_API_KEY: ${MINIMAX_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      TOKEN_PLAN_API_KEY: ${TOKEN_PLAN_API_KEY:-}
+      QWEN_TOKEN_PLAN_API_KEY: ${QWEN_TOKEN_PLAN_API_KEY:-}
+    volumes:
+      - llmbench-data:/data
+    restart: unless-stopped
+
+volumes:
+  llmbench-data:

@@ -1,0 +1,384 @@
+{
+ "r_roster": {
+  "steps": [
+   {
+    "metric": "total_shifts",
+    "value": 28
+   },
+   {
+    "metric": "max_staff_shifts",
+    "value": 4
+   },
+   {
+    "metric": "min_staff_shifts",
+    "value": 3
+   },
+   {
+    "metric": "max_consecutive_days",
+    "value": 3
+   }
+  ],
+  "answer": {
+   "assignments": {
+    "S1": {
+     "Mon": "F",
+     "Tue": "F",
+     "Wed": "F",
+     "Fri": "F"
+    },
+    "S2": {
+     "Mon": "F",
+     "Tue": "F",
+     "Wed": "F",
+     "Fri": "F"
+    },
+    "S3": {
+     "Mon": "S",
+     "Tue": "S",
+     "Wed": "S",
+     "Fri": "S"
+    },
+    "S4": {
+     "Mon": "S",
+     "Tue": "S",
+     "Wed": "S",
+     "Fri": "S"
+    },
+    "S5": {
+     "Thu": "F",
+     "Sat": "F",
+     "Sun": "F"
+    },
+    "S6": {
+     "Thu": "F",
+     "Sat": "F",
+     "Sun": "F"
+    },
+    "S7": {
+     "Thu": "S",
+     "Sat": "S",
+     "Sun": "S"
+    },
+    "S8": {
+     "Thu": "S",
+     "Sat": "S",
+     "Sun": "S"
+    }
+   }
+  }
+ },
+ "r_knapsack": {
+  "steps": [
+   {
+    "metric": "total_weight",
+    "value": 99
+   },
+   {
+    "metric": "total_value",
+    "value": 263
+   },
+   {
+    "metric": "item_count",
+    "value": 9
+   }
+  ],
+  "answer": {
+   "selected": [
+    "I05",
+    "I07",
+    "I10",
+    "I11",
+    "I15",
+    "I19",
+    "I21",
+    "I22",
+    "I24"
+   ]
+  }
+ },
+ "r_zebra": {
+  "steps": [
+   {
+    "metric": "clues_satisfied",
+    "value": 21
+   },
+   {
+    "metric": "houses_filled",
+    "value": 5
+   }
+  ],
+  "answer": {
+   "grid": {
+    "1": {
+     "color": "yellow",
+     "nation": "norwegian",
+     "drink": "water",
+     "smoke": "dunhill",
+     "pet": "cats"
+    },
+    "2": {
+     "color": "blue",
+     "nation": "dane",
+     "drink": "tea",
+     "smoke": "blend",
+     "pet": "horses"
+    },
+    "3": {
+     "color": "red",
+     "nation": "brit",
+     "drink": "milk",
+     "smoke": "pallmall",
+     "pet": "birds"
+    },
+    "4": {
+     "color": "green",
+     "nation": "german",
+     "drink": "coffee",
+     "smoke": "prince",
+     "pet": "fish"
+    },
+    "5": {
+     "color": "white",
+     "nation": "swede",
+     "drink": "beer",
+     "smoke": "bluemaster",
+     "pet": "dogs"
+    }
+   }
+  }
+ },
+ "r_stdout": {
+  "steps": [
+   {
+    "metric": "line_count",
+    "value": 6
+   },
+   {
+    "metric": "exit_code",
+    "value": 0
+   }
+  ],
+  "answer": {
+   "stdout": "A [0, 2, 6, 12]\nB 55\nC 8\nD False 0.3\nE 1 [2, 3]\nF 4\n"
+  }
+ },
+ "r_fraction": {
+  "steps": [
+   {
+    "metric": "p_a",
+    "value": "5/12"
+   },
+   {
+    "metric": "p_b_given_a",
+    "value": "4/11"
+   },
+   {
+    "metric": "p_b_given_not_a",
+    "value": "5/11"
+   },
+   {
+    "metric": "p_b",
+    "value": "5/12"
+   },
+   {
+    "metric": "p_c_given_b",
+    "value": "3/10"
+   },
+   {
+    "metric": "p_d_given_bc",
+    "value": "2/9"
+   }
+  ],
+  "answer": {
+   "fraction": "1/36"
+  }
+ },
+ "r_counterexample": {
+  "steps": [
+   {
+    "metric": "output_value",
+    "value": -1
+   }
+  ],
+  "answer": {
+   "counterexample": {
+    "nums": [
+     4,
+     5,
+     7,
+     6,
+     0,
+     1,
+     2,
+     3
+    ],
+    "target": 7
+   }
+  }
+ },
+ "r_killer": {
+  "steps": [
+   {
+    "metric": "rows_valid",
+    "value": 9
+   },
+   {
+    "metric": "cols_valid",
+    "value": 9
+   },
+   {
+    "metric": "boxes_valid",
+    "value": 9
+   },
+   {
+    "metric": "cages_ok",
+    "value": 14
+   }
+  ],
+  "answer": {
+   "grid": [
+    [
+     5,
+     3,
+     4,
+     6,
+     7,
+     8,
+     9,
+     1,
+     2
+    ],
+    [
+     6,
+     7,
+     2,
+     1,
+     9,
+     5,
+     3,
+     4,
+     8
+    ],
+    [
+     1,
+     9,
+     8,
+     3,
+     4,
+     2,
+     5,
+     6,
+     7
+    ],
+    [
+     8,
+     5,
+     9,
+     7,
+     6,
+     1,
+     4,
+     2,
+     3
+    ],
+    [
+     4,
+     2,
+     6,
+     8,
+     5,
+     3,
+     7,
+     9,
+     1
+    ],
+    [
+     7,
+     1,
+     3,
+     9,
+     2,
+     4,
+     8,
+     5,
+     6
+    ],
+    [
+     9,
+     6,
+     1,
+     5,
+     3,
+     7,
+     2,
+     8,
+     4
+    ],
+    [
+     2,
+     8,
+     7,
+     4,
+     1,
+     9,
+     6,
+     3,
+     5
+    ],
+    [
+     3,
+     4,
+     5,
+     2,
+     8,
+     6,
+     1,
+     7,
+     9
+    ]
+   ]
+  }
+ },
+ "r_permanent": {
+  "steps": [
+   {
+    "metric": "prefix_1",
+    "value": 6
+   },
+   {
+    "metric": "prefix_2",
+    "value": 32
+   },
+   {
+    "metric": "prefix_3",
+    "value": 118
+   },
+   {
+    "metric": "prefix_4",
+    "value": 519
+   },
+   {
+    "metric": "prefix_5",
+    "value": 1043
+   },
+   {
+    "metric": "prefix_6",
+    "value": 1189
+   },
+   {
+    "metric": "prefix_7",
+    "value": 1512
+   },
+   {
+    "metric": "prefix_8",
+    "value": 1072
+   }
+  ],
+  "answer": {
+   "count": 1072,
+   "sub_counts": {
+    "row0_col3": 170
+   }
+  }
+ }
+}

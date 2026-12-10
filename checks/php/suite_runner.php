@@ -1,0 +1,24 @@
+<?php
+
+function run_named_tests(array $names, string $candidate, string $singleScript): array
+{
+    $passed = 0;
+    $failures = [];
+    $errors = [];
+    foreach ($names as $name) {
+        $cmd = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($singleScript) . ' ' . escapeshellarg($candidate) . ' ' . escapeshellarg($name);
+        $out = shell_exec($cmd . ' 2>&1');
+        $row = json_decode((string) $out, true);
+        if (is_array($row) && !empty($row['ok'])) {
+            $passed++;
+        } else {
+            $failures[] = $name;
+            if (is_array($row) && !empty($row['error'])) {
+                $errors[] = $name . ': ' . $row['error'];
+            } elseif (!is_array($row)) {
+                $errors[] = $name . ': ' . substr((string) $out, -200);
+            }
+        }
+    }
+    return ['passed' => $passed, 'total' => count($names), 'failures' => $failures, 'errors' => array_slice($errors, 0, 6)];
+}

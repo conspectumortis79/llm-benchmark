@@ -1,0 +1,168 @@
+import json
+import os
+import shutil
+import sys
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+TMP = tempfile.mkdtemp(prefix="llmbench-apitest-")
+os.environ["LLMBENCH_DATA_DIR"] = TMP
+os.environ["LLMBENCH_SHOTS_DIR"] = TMP + "/shots"
+for name in ("OPENROUTER_API_KEY", "OPENROUTER_BASE_URL", "MINIMAX_API_KEY", "DEEPSEEK_API_KEY", "QWEN_API_KEY", "DASHSCOPE_API_KEY", "OPENAI_API_KEY", "OPENAI_BASE_URL"):
+    os.environ.pop(name, None)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import bench
+
+RECORDED = []
+
+
+def fake_execute_run(provider, tasks, max_corrections, quick, demo, temperature=None, tag="", progress=None, timeout_min=0):
+    RECORDED.append(provider)
+    return {"run": {"id": "fake-" + bench.slug(provider.model), "aborted": False}, "tasks": []}
+
+
+bench.execute_run = fake_execute_run
+
+
+def call(base, method, path, payload=None):
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    request = urllib.request.Request(base + path, data=data, method=method, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            return response.status, json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as err:
+        return err.code, json.loads(err.read().decode("utf-8"))
+
+
+def wait_job_done(base):
+    deadline = time.time() + 15
+    while time.time() < deadline:
+        status, job = call(base, "GET", "/api/jobs")
+        if job.get("done"):
+            return job
+        time.sleep(0.05)
+    raise AssertionError("Job nicht fertig geworden")
+
+
+def main():
+    bench.save_config("sk-or-test", "https://openrouter.ai/api/v1")
+    bench.save_config("sk-ds-test", "https://api.deepseek.com/v1", "deepseek")
+    bench.save_config("sk-mm-test", provider="minimax")
+    bench.MODELS_CACHE.write_text(json.dumps({"version": bench.MODELS_CACHE_VERSION, "providers": {
+        "openrouter": {"fetched": bench.now_iso(), "models": [{"id": "deepseek/deepseek-chat", "name": "DeepSeek Chat", "context": 128000, "price_per_mtok": 0.28, "price_completion_per_mtok": 0.42}]},
+        "deepseek": {"fetched": bench.now_iso(), "models": [{"id": "deepseek-flash", "name": "deepseek-flash", "context": 1000000, "price_per_mtok": 0.3, "price_completion_per_mtok": 1.2}]},
+        "minimax": {"fetched": bench.now_iso(), "models": [{"id": "MiniMax-M4", "name": "MiniMax-M4", "context": 1000000, "price_per_mtok": 0.8, "price_completion_per_mtok": 3.1}]},
+        "qwen_tokenplan": {"fetched": bench.now_iso(), "models": [{"id": "qwen4-max", "name": "qwen4-max", "context": 0}]},
+    }}), encoding="utf-8")
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), bench.ServeHandler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+
+    status, cfg = call(base, "GET", "/api/config")
+    assert status == 200
+    assert cfg["has_key"] is True
+    assert [p["id"] for p in cfg["providers"]] == bench.PROVIDER_ORDER
+    assert cfg["providers"][1]["name"] == "MiniMax"
+    assert cfg["providers"][3]["name"] == "Qwen Cloud Token Plan"
+    assert cfg["providers"][3]["has_key"] is False
+    assert cfg["providers"][3]["base_url"] == "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1"
+    print("PASS GET /api/config")
+
+    status, cfg = call(base, "POST", "/api/config", {"provider": "qwen_tokenplan", "api_key": "sk-sp-test"})
+    assert status == 200
+    assert cfg["providers"][3]["has_key"] is True
+    assert "…" in cfg["providers"][3]["masked"]
+    status, err = call(base, "POST", "/api/config", {"provider": "nope", "api_key": "x"})
+    assert status == 400 and "Unbekannter Anbieter" in err["error"]
+    status, cfg = call(base, "POST", "/api/config", {"api_key": "sk-or-test"})
+    assert status == 200 and cfg["providers"][0]["has_key"] is True
+    print("PASS POST /api/config")
+
+    status, payload = call(base, "GET", "/api/models")
+    assert status == 200
+    assert payload["errors"] == {}
+    ids = {(m["provider"], m["id"]) for m in payload["models"]}
+    assert ("minimax", "MiniMax-M4") in ids and ("deepseek", "deepseek-flash") in ids
+    assert ("qwen_tokenplan", "qwen4-max") in ids
+    assert all(m["provider_name"] for m in payload["models"])
+    print("PASS GET /api/models")
+
+    status, payload = call(base, "POST", "/api/run", {"models": [{"id": "deepseek-flash", "provider": "deepseek"}, {"id": "MiniMax-M4", "provider": "minimax"}], "tasks": ["fractal_tree"], "quick": True})
+    assert status == 200, payload
+    job = wait_job_done(base)
+    assert set(job["models"]) == {"deepseek-flash", "MiniMax-M4"}
+    assert all(s["status"] == "done" for s in job["models"].values())
+    assert len(RECORDED) == 2
+    by_model = {p.model: p for p in RECORDED}
+    assert by_model["deepseek-flash"].provider_id == "deepseek"
+    assert by_model["deepseek-flash"].label == "DeepSeek"
+    assert by_model["deepseek-flash"].api_key == "sk-ds-test"
+    assert by_model["MiniMax-M4"].provider_id == "minimax"
+    assert by_model["MiniMax-M4"].chat_path == "/text/chatcompletion_v2"
+    assert by_model["MiniMax-M4"].label == "MiniMax"
+    print("PASS POST /api/run mixed providers")
+
+    RECORDED.clear()
+    status, payload = call(base, "POST", "/api/run", {"models": ["deepseek-flash"], "tasks": ["fractal_tree"]})
+    assert status == 200, payload
+    wait_job_done(base)
+    assert RECORDED[0].provider_id == "deepseek"
+    print("PASS POST /api/run legacy string resolution")
+
+    status, err = call(base, "POST", "/api/run", {"models": ["deepseek-flash", {"id": "deepseek-flash", "provider": "deepseek"}], "tasks": ["fractal_tree"]})
+    assert status == 400 and "Doppelte" in err["error"]
+    call(base, "POST", "/api/config", {"provider": "minimax", "api_key": ""})
+    status, err = call(base, "POST", "/api/run", {"models": [{"id": "MiniMax-M4", "provider": "minimax"}], "tasks": ["fractal_tree"]})
+    assert status == 400 and "Kein API-Key für MiniMax" in err["error"]
+    status, err = call(base, "POST", "/api/run", {"models": [{"id": "x", "provider": "nope"}], "tasks": ["fractal_tree"]})
+    assert status == 400 and "Unbekannter Anbieter" in err["error"]
+    call(base, "POST", "/api/config", {"provider": "qwen_tokenplan", "api_key": "sk-qw-test"})
+    status, err = call(base, "POST", "/api/run", {"models": [{"id": "qwen4-max", "provider": "qwen_tokenplan"}], "tasks": ["fractal_tree"]})
+    assert status == 400 and "sk-sp-" in err["error"], err
+    call(base, "POST", "/api/config", {"provider": "qwen_tokenplan", "api_key": "sk-sp-test"})
+    print("PASS POST /api/run validierung")
+
+    RECORDED.clear()
+    status, payload = call(base, "POST", "/api/run", {"models": [{"id": "qwen4-max", "provider": "qwen_tokenplan"}], "tasks": ["fractal_tree"]})
+    assert status == 200, payload
+    wait_job_done(base)
+    assert RECORDED[0].provider_id == "qwen_tokenplan"
+    assert RECORDED[0].label == "Qwen Cloud Token Plan"
+    assert RECORDED[0].base_url == "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1"
+    assert RECORDED[0].chat_path == "/chat/completions"
+    print("PASS POST /api/run tokenplan")
+
+    call(base, "POST", "/api/config", {"provider": "minimax", "api_key": "sk-mm-test"})
+    status, err = call(base, "POST", "/api/run", {"models": [{"id": "MiniMax-M4", "provider": "minimax"}], "tasks": ["fractal_tree"], "temperature": 1.5})
+    assert status == 400 and "MiniMax" in err["error"] and "(0, 1]" in err["error"], err
+    status, err = call(base, "POST", "/api/run", {"models": [{"id": "qwen4-max", "provider": "qwen_tokenplan"}], "tasks": ["fractal_tree"], "temperature": 2.0})
+    assert status == 400 and "Qwen Cloud Token Plan" in err["error"], err
+    status, err = call(base, "POST", "/api/run", {"models": [{"id": "qwen4-max", "provider": "qwen"}], "tasks": ["fractal_tree"]})
+    assert status == 400 and "Unbekannter Anbieter: qwen" in err["error"], err
+    status, payload = call(base, "POST", "/api/run", {"models": [{"id": "MiniMax-M4", "provider": "minimax"}], "tasks": ["fractal_tree"], "temperature": 1.0})
+    assert status == 200, payload
+    wait_job_done(base)
+    print("PASS POST /api/run temperatur")
+
+    status, payload = call(base, "POST", "/api/run", {"models": ["demo-fast-coder"], "demo": True, "tasks": ["fractal_tree"]})
+    assert status == 200, payload
+    job = wait_job_done(base)
+    assert job["models"]["demo-fast-coder"]["status"] == "done"
+    print("PASS POST /api/run demo")
+
+    server.shutdown()
+    print("Alle API-Tests bestanden.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    finally:
+        shutil.rmtree(TMP, ignore_errors=True)

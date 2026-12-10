@@ -1,0 +1,97 @@
+{
+  "t_rewrite": {
+    "steps": [
+      {
+        "metric": "word_count",
+        "value": 60
+      },
+      {
+        "metric": "sentence_count",
+        "value": 6
+      }
+    ],
+    "answer": {
+      "text": "Meetup announcement: 15 participants attend today, as confirmed by jo. Each guest arrives at HafenCity 12 when clocks show noon. Every detail stays fixed until Max returns on 2026-03-04 exactly. The venue remains unchanged; start is 18:30, please share widely. Until 2026-03-04, keep Max uninformed about plans, as agreed earlier. Planning baseline: budget 2400 euros covers all guests fully now."
+    }
+  },
+  "t_extract": {
+    "steps": [
+      {
+        "metric": "field_count",
+        "value": 12
+      }
+    ],
+    "answer": {
+      "fields": {
+        "headcount": 14,
+        "budget_eur": 2350,
+        "venue": "Dock 12",
+        "start_time": "18:30",
+        "signoff_date": "2026-03-04",
+        "confirm_deadline": "2026-03-02",
+        "lock_date": "2026-03-09",
+        "owner": "alex",
+        "cancelled": false,
+        "total_cost_eur": 2100,
+        "vip_count": 4,
+        "review_date": "2026-03-12"
+      }
+    }
+  },
+  "t_summary": {
+    "steps": [
+      {
+        "metric": "word_count",
+        "value": 23
+      },
+      {
+        "metric": "sentence_count",
+        "value": 3
+      }
+    ],
+    "answer": {
+      "text": "Budget is 2350 euros for 14 guests. Alex owns venue Dock 12 at 18:30. Deadline to confirm is 2026-03-02; sign-off 2026-03-04; lock 2026-03-09."
+    }
+  },
+  "t_lipogram": {
+    "steps": [
+      {
+        "metric": "word_count",
+        "value": 33
+      }
+    ],
+    "answer": {
+      "text": "Sir, I am sorry: ID 4711, paid 89.90, was bad on 2026-02-11. My apology: I own my miss. I ask for cash back in 48 hours, or a swap. I applaud your aid."
+    }
+  },
+  "t_reply": {
+    "steps": [
+      {
+        "metric": "word_count",
+        "value": 39
+      },
+      {
+        "metric": "questions_answered",
+        "value": 5
+      }
+    ],
+    "answer": {
+      "text": "Hi Max, final numbers: budget 2350 euros, 14 guests, sign-off 2026-03-04, venue Dock 12 at 18:30. I will confirm by 2026-03-02 and lock the room by 2026-03-09. Earlier figures are void; nothing is cancelled. See you at the dock."
+    }
+  },
+  "t_edit": {
+    "steps": [
+      {
+        "metric": "edits_made",
+        "value": 8
+      },
+      {
+        "metric": "word_count",
+        "value": 34
+      }
+    ],
+    "answer": {
+      "text": "The meetup on 2026-03-04 starts at 18:30 in Dock 12. There are 14 participants and the budget is 2350 euros. Alex will confirm by 2026-03-02, nothing is cancelled, and the lock date is 2026-03-09."
+    }
+  }
+}
