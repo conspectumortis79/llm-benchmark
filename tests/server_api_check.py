@@ -74,7 +74,7 @@ def main():
     assert cfg["has_key"] is True
     assert [p["id"] for p in cfg["providers"]] == bench.PROVIDER_ORDER
     assert cfg["providers"][1]["name"] == "MiniMax"
-    assert cfg["providers"][3]["name"] == "Qwen Cloud Token Plan"
+    assert cfg["providers"][3]["name"] == "Alibaba Cloud"
     assert cfg["providers"][3]["has_key"] is False
     assert cfg["providers"][3]["base_url"] == "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1"
     print("PASS GET /api/config")
@@ -139,7 +139,7 @@ def main():
     assert status == 200, payload
     wait_job_done(base)
     assert RECORDED[0].provider_id == "qwen_tokenplan"
-    assert RECORDED[0].label == "Qwen Cloud Token Plan"
+    assert RECORDED[0].label == "Alibaba Cloud"
     assert RECORDED[0].base_url == "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1"
     assert RECORDED[0].chat_path == "/chat/completions"
     print("PASS POST /api/run tokenplan")
@@ -150,22 +150,29 @@ def main():
     wait_job_done(base)
     by_model = {p.model: p for p in RECORDED}
     assert by_model["glm-5.4"].provider_id == "glm"
-    assert by_model["glm-5.4"].label == "GLM"
+    assert by_model["glm-5.4"].label == "Z.ai"
     assert by_model["glm-5.4"].base_url == "https://api.z.ai/api/paas/v4"
     assert by_model["glm-5.4"].chat_path == "/chat/completions"
     assert by_model["kimi-k3.1-pro"].provider_id == "kimi"
-    assert by_model["kimi-k3.1-pro"].label == "Kimi"
+    assert by_model["kimi-k3.1-pro"].label == "Moonshot AI"
     assert by_model["kimi-k3.1-pro"].base_url == "https://api.moonshot.ai/v1"
     assert by_model["kimi-k3.1-pro"].chat_path == "/chat/completions"
     print("PASS POST /api/run glm kimi")
+
+    RECORDED.clear()
+    status, payload = call(base, "POST", "/api/run", {"models": [{"id": "deepseek-flash", "provider": "deepseek"}], "tasks": ["a_files", "c_needle"], "quick": True})
+    assert status == 200, payload
+    job = wait_job_done(base)
+    assert set(job["models"]) == {"deepseek-flash"}
+    print("PASS POST /api/run neue Gruppen")
 
     call(base, "POST", "/api/config", {"provider": "minimax", "api_key": "sk-mm-test"})
     status, err = call(base, "POST", "/api/run", {"models": [{"id": "MiniMax-M4", "provider": "minimax"}], "tasks": ["fractal_tree"], "temperature": 1.5})
     assert status == 400 and "MiniMax" in err["error"] and "(0, 1]" in err["error"], err
     status, err = call(base, "POST", "/api/run", {"models": [{"id": "qwen4-max", "provider": "qwen_tokenplan"}], "tasks": ["fractal_tree"], "temperature": 2.0})
-    assert status == 400 and "Qwen Cloud Token Plan" in err["error"], err
+    assert status == 400 and "Alibaba Cloud" in err["error"], err
     status, err = call(base, "POST", "/api/run", {"models": [{"id": "glm-5.4", "provider": "glm"}], "tasks": ["fractal_tree"], "temperature": 1.5})
-    assert status == 400 and "GLM" in err["error"] and "[0, 1]" in err["error"], err
+    assert status == 400 and "Z.ai" in err["error"] and "[0, 1]" in err["error"], err
     status, err = call(base, "POST", "/api/run", {"models": [{"id": "qwen4-max", "provider": "qwen"}], "tasks": ["fractal_tree"]})
     assert status == 400 and "Unbekannter Anbieter: qwen" in err["error"], err
     status, payload = call(base, "POST", "/api/run", {"models": [{"id": "MiniMax-M4", "provider": "minimax"}], "tasks": ["fractal_tree"], "temperature": 1.0})

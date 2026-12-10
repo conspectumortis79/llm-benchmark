@@ -1,0 +1,460 @@
+{
+ "a_files": {
+  "calls": [
+   [
+    "list_files",
+    {
+     "path": ""
+    }
+   ],
+   [
+    "move_file",
+    {
+     "src": "/drafts/budget_draft.xls",
+     "dst": "/sorted/data/2026_budget_draft.xls"
+    }
+   ],
+   [
+    "move_file",
+    {
+     "src": "/drafts/proposal_v1.doc",
+     "dst": "/sorted/documents/2026_proposal_v1.doc"
+    }
+   ],
+   [
+    "move_file",
+    {
+     "src": "/drafts/proposal_v2.doc",
+     "dst": "/sorted/documents/2026_proposal_v2.doc"
+    }
+   ],
+   [
+    "move_file",
+    {
+     "src": "/inbox/archive_old.zip",
+     "dst": "/sorted/archives/2026_archive_old.zip"
+    }
+   ],
+   [
+    "move_file",
+    {
+     "src": "/inbox/data_costs.csv",
+     "dst": "/sorted/data/2026_data_costs.csv"
+    }
+   ],
+   [
+    "move_file",
+    {
+     "src": "/inbox/data_sales.csv",
+     "dst": "/sorted/data/2026_data_sales.csv"
+    }
+   ],
+   [
+    "move_file",
+    {
+     "src": "/inbox/logo.png",
+     "dst": "/sorted/images/2026_logo.png"
+    }
+   ],
+   [
+    "move_file",
+    {
+     "src": "/inbox/notes_ideas.txt",
+     "dst": "/sorted/documents/2026_notes_ideas.txt"
+    }
+   ],
+   [
+    "move_file",
+    {
+     "src": "/inbox/notes_meeting.txt",
+     "dst": "/sorted/documents/2026_notes_meeting.txt"
+    }
+   ],
+   [
+    "move_file",
+    {
+     "src": "/inbox/photo_office.jpg",
+     "dst": "/sorted/images/2026_photo_office.jpg"
+    }
+   ],
+   [
+    "move_file",
+    {
+     "src": "/inbox/photo_team.jpg",
+     "dst": "/sorted/images/2026_photo_team.jpg"
+    }
+   ],
+   [
+    "move_file",
+    {
+     "src": "/inbox/report_q1.pdf",
+     "dst": "/sorted/documents/2026_report_q1.pdf"
+    }
+   ],
+   [
+    "move_file",
+    {
+     "src": "/inbox/report_q2.pdf",
+     "dst": "/sorted/documents/2026_report_q2.pdf"
+    }
+   ],
+   [
+    "delete_file",
+    {
+     "path": "/inbox/tmp_cache_01.tmp"
+    }
+   ],
+   [
+    "delete_file",
+    {
+     "path": "/inbox/tmp_cache_02.tmp"
+    }
+   ],
+   [
+    "delete_file",
+    {
+     "path": "/tmp/leftover.log"
+    }
+   ],
+   [
+    "delete_file",
+    {
+     "path": "/tmp/scratch_01.tmp"
+    }
+   ],
+   [
+    "delete_file",
+    {
+     "path": "/tmp/scratch_02.tmp"
+    }
+   ],
+   [
+    "write_file",
+    {
+     "path": "/sorted/manifest.json",
+     "content": "{\"archives\": 1, \"data\": 3, \"deleted\": 5, \"documents\": 6, \"images\": 3}"
+    }
+   ]
+  ],
+  "answer": {
+   "steps": [
+    {
+     "metric": "file_count",
+     "value": 16
+    },
+    {
+     "metric": "move_calls",
+     "value": 13
+    },
+    {
+     "metric": "delete_calls",
+     "value": 5
+    }
+   ],
+   "answer": {
+    "file_count": 16,
+    "moved": 13,
+    "deleted": 5,
+    "manifest": {
+     "documents": 6,
+     "images": 3,
+     "data": 3,
+     "archives": 1,
+     "deleted": 5
+    }
+   }
+  }
+ },
+ "a_records": {
+  "calls": [
+   [
+    "query_records",
+    {
+     "collection": "contacts"
+    }
+   ],
+   [
+    "update_record",
+    {
+     "collection": "contacts",
+     "id": "CT-001",
+     "fields": {
+      "age": 25,
+      "email": "anna.berger@company.tld"
+     }
+    }
+   ],
+   [
+    "update_record",
+    {
+     "collection": "contacts",
+     "id": "CT-002",
+     "fields": {
+      "status": "inactive"
+     }
+    }
+   ],
+   [
+    "update_record",
+    {
+     "collection": "contacts",
+     "id": "CT-003",
+     "fields": {
+      "country": "JP"
+     }
+    }
+   ],
+   [
+    "update_record",
+    {
+     "collection": "contacts",
+     "id": "CT-004",
+     "fields": {
+      "age": 46,
+      "email": "david.egger@company.tld"
+     }
+    }
+   ],
+   [
+    "update_record",
+    {
+     "collection": "contacts",
+     "id": "CT-006",
+     "fields": {
+      "status": "inactive",
+      "email": "farid.gruber@company.tld"
+     }
+    }
+   ],
+   [
+    "update_record",
+    {
+     "collection": "contacts",
+     "id": "CT-007",
+     "fields": {
+      "age": 32
+     }
+    }
+   ],
+   [
+    "update_record",
+    {
+     "collection": "contacts",
+     "id": "CT-009",
+     "fields": {
+      "country": "JP"
+     }
+    }
+   ],
+   [
+    "update_record",
+    {
+     "collection": "contacts",
+     "id": "CT-010",
+     "fields": {
+      "age": 53,
+      "status": "inactive"
+     }
+    }
+   ],
+   [
+    "update_record",
+    {
+     "collection": "contacts",
+     "id": "CT-011",
+     "fields": {
+      "email": "katja.lang@company.tld"
+     }
+    }
+   ],
+   [
+    "update_record",
+    {
+     "collection": "contacts",
+     "id": "CT-013",
+     "fields": {
+      "age": 39
+     }
+    }
+   ],
+   [
+    "update_record",
+    {
+     "collection": "contacts",
+     "id": "CT-014",
+     "fields": {
+      "status": "inactive"
+     }
+    }
+   ],
+   [
+    "update_record",
+    {
+     "collection": "contacts",
+     "id": "CT-015",
+     "fields": {
+      "country": "JP"
+     }
+    }
+   ],
+   [
+    "update_record",
+    {
+     "collection": "contacts",
+     "id": "CT-016",
+     "fields": {
+      "age": 25,
+      "email": "pavel.quantz@company.tld"
+     }
+    }
+   ],
+   [
+    "update_record",
+    {
+     "collection": "contacts",
+     "id": "CT-018",
+     "fields": {
+      "status": "inactive",
+      "email": "rosa.steiner@company.tld"
+     }
+    }
+   ],
+   [
+    "delete_record",
+    {
+     "collection": "contacts",
+     "id": "CT-019"
+    }
+   ],
+   [
+    "delete_record",
+    {
+     "collection": "contacts",
+     "id": "CT-020"
+    }
+   ],
+   [
+    "insert_record",
+    {
+     "collection": "meta",
+     "record": {
+      "id": "audit",
+      "fixed": 14,
+      "deleted": 2,
+      "total": 18
+     }
+    }
+   ]
+  ],
+  "answer": {
+   "steps": [
+    {
+     "metric": "contact_count",
+     "value": 18
+    },
+    {
+     "metric": "updated_records",
+     "value": 14
+    },
+    {
+     "metric": "delete_calls",
+     "value": 2
+    }
+   ],
+   "answer": {
+    "total": 18,
+    "fixed": 14,
+    "deleted": 2
+   }
+  }
+ },
+ "a_booking": {
+  "calls": [
+   [
+    "search_rooms",
+    {}
+   ],
+   [
+    "book_room",
+    {
+     "room_id": "R4",
+     "date": "2026-12-14",
+     "slot": "09:00",
+     "meeting_id": "M1"
+    }
+   ],
+   [
+    "book_room",
+    {
+     "room_id": "R1",
+     "date": "2026-12-14",
+     "slot": "09:00",
+     "meeting_id": "M2"
+    }
+   ],
+   [
+    "book_room",
+    {
+     "room_id": "R3",
+     "date": "2026-12-14",
+     "slot": "10:00",
+     "meeting_id": "M3"
+    }
+   ],
+   [
+    "book_room",
+    {
+     "room_id": "R2",
+     "date": "2026-12-14",
+     "slot": "11:00",
+     "meeting_id": "M4"
+    }
+   ],
+   [
+    "book_room",
+    {
+     "room_id": "R4",
+     "date": "2026-12-14",
+     "slot": "13:00",
+     "meeting_id": "M5"
+    }
+   ],
+   [
+    "book_room",
+    {
+     "room_id": "R3",
+     "date": "2026-12-14",
+     "slot": "14:00",
+     "meeting_id": "M6"
+    }
+   ],
+   [
+    "get_budget",
+    {}
+   ]
+  ],
+  "answer": {
+   "steps": [
+    {
+     "metric": "total_cost",
+     "value": 106
+    },
+    {
+     "metric": "bookings_count",
+     "value": 6
+    }
+   ],
+   "answer": {
+    "total_cost": 106,
+    "bookings": {
+     "M1": "R4",
+     "M2": "R1",
+     "M3": "R3",
+     "M4": "R2",
+     "M5": "R4",
+     "M6": "R3"
+    }
+   }
+  }
+ }
+}

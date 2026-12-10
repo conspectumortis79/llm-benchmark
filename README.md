@@ -13,12 +13,24 @@ direct comparison between the tested models:
   counts + acrostic), cross-thread extraction with relative dates and arithmetic, budgeted
   faithful summary, double-lipogram de-escalation, multi-question thread reply, and
   minimal-diff editing.
-- **Reasoning** – eight complex, deterministically verified reasoning tasks: constraint
-  scheduling, exact knapsack optimization, a 21-clue logic grid, exact program-output
-  prediction, exact probability chains, counterexample search, Killer Sudoku (14 sum-cages,
+- **Reasoning** – six complex, deterministically verified reasoning tasks: constraint
+  scheduling, exact knapsack optimization, exact program-output
+  prediction, counterexample search, Killer Sudoku (14 sum-cages,
   no givens) and exact permanent counting of an 8×8 matrix. Answers are JSON with
   verifiable intermediate steps; the process quality enters the quality factor like code
   quality does.
+- **Agents & Tool Use** – three multi-step tool-calling tasks against deterministic mock
+  environments: reorganize a filesystem (move/rename/delete + manifest), repair a record
+  store (derive fields, normalize types, deduplicate, write an audit record) and book six
+  meetings at the exact cost optimum under capacity/slot/budget constraints. The model
+  works through OpenAI-style function calls; the checker verifies the real final
+  environment state, call validity and budgets – the model cannot fake the result.
+- **Long Context** – three tasks over generated ~62k-token documents that test whether the
+  advertised context window holds up in depth: multi-needle retrieval with near-miss
+  entities, cross-reference joins over four distant sections, and strict state tracking
+  over 700 ordered mutations with checkpoints. Answers are exact-match JSON against
+  offline ground truth. Note: every attempt re-sends the full document, so this group
+  costs noticeably more input tokens than the others.
 
 Which groups run is chosen per test in the "New test" drawer; results are browsed per group
 via tab badges above the report views.
@@ -35,41 +47,41 @@ a ranking by quality factor and a scatter plot of token usage vs. quality factor
 equal point sizes, total cost in $ and total duration in s as a label at each point,
 target zone bottom right (high quality with few tokens):
 
-![Overview with ranking and token scatter](docs/screenshot-uebersicht.png?v=3)
+![Overview with ranking and token scatter](docs/screenshot-uebersicht.png?v=5)
 
 **New test** – the drawer (right) with the attached test-control panel: the configured
 providers appear as compact chips (two per row, equal size, balance badge where the provider
 offers one), below them the merged model list of all providers, the task groups and the
 options; pick up to 4 models, toggle the groups, then start:
 
-![New test drawer with provider chips, model selection, group cards and options](docs/screenshot-test-drawer.png?v=4)
+![New test drawer with provider chips, model selection, group cards and options](docs/screenshot-test-drawer.png?v=5)
 
 Clicking a provider chip opens its details – masked key, balance, Base URL – with "change"
 and "remove"; the key editor (key + Base URL) opens in the same place:
 
-![Provider chip expanded with key, balance and Base URL](docs/screenshot-test-provider.png?v=4)
+![Provider chip expanded with key, balance and Base URL](docs/screenshot-test-provider.png?v=5)
 
 **Metric comparison** – grouped, collapsible table (Function, Code quality,
 Browser & a11y, Economics) with all metrics, best value marked green,
 ⓘ icons explain every metric on hover:
 
-![Direct comparison of two models](docs/screenshot-vergleich.png?v=3)
+![Direct comparison of two models](docs/screenshot-vergleich.png?v=5)
 
 **Task matrix** – screenshot, functional quality, code quality, tokens, time
 and effective price per task and model; clicking a cell opens the detail drawer
 with frames, metrics, attempt history and code:
 
-![Task matrix with screenshots per model](docs/screenshot-matrix.png?v=3)
+![Task matrix with screenshots per model](docs/screenshot-matrix.png?v=5)
 
 **Live comparison** – both animations run sandboxed side by side in the browser,
 task selectable via dropdown:
 
-![Live comparison of two animations](docs/screenshot-live.png?v=3)
+![Live comparison of two animations](docs/screenshot-live.png?v=5)
 
 **Detail drawer** – result (frames + check pills), metrics with ⓘ explanations,
 attempts as a timeline with error messages and code, star rating and live preview:
 
-![Detail drawer with metrics](docs/screenshot-drawer.png?v=3)
+![Detail drawer with metrics](docs/screenshot-drawer.png?v=5)
 
 ## What is measured
 
@@ -97,10 +109,13 @@ A complete explanation of all formulas, raw values and limits lives in
   - Functional quality = share of passed hidden tests; the quality factor keeps the same
     60% functional / 40% static weighting, so coding results feed ranking, token scatter
     and comparison exactly like the physics results
-- **Reasoning & Texting tasks**: deterministic JSON verification (`checks/reasoning/`,
-  `checks/texting/`) against hidden reference answers; functional quality = share of passed
-  checks, and the share of verified intermediate steps (process quality) enters the quality
-  factor in place of static code quality (same 60% / 40% weighting)
+- **Reasoning, Texting, Long Context & Agents tasks**: deterministic JSON verification
+  (`checks/reasoning/`, `checks/texting/`, `checks/context/`, `checks/agents/`) against
+  hidden reference answers or the recorded final environment state; functional quality =
+  share of passed checks, and the share of verified intermediate steps (process quality)
+  enters the quality factor in place of static code quality (same 60% / 40% weighting).
+  Agents tasks run a tool loop (max. 24 API rounds and a per-task tool-call budget);
+  invalid calls, budget overruns and a missing final answer cost checks
 - **Static code quality**: separate check on the actually executed `candidate.html`
   - ESLint with `@eslint/js`, `eslint-plugin-html`, `eslint-plugin-sonarjs` and
     `eslint-plugin-no-unsanitized`: JS errors, unused variables, complexity,
@@ -156,11 +171,12 @@ A complete explanation of all formulas, raw values and limits lives in
   `match` statements and modern type syntax)
 - PHP CLI for the Coding group's PHP tasks (the Docker image ships PHP 8.5 via the sury
   repository; without a local `php` binary the PHP tasks cannot run, while Physics,
-  Python, Reasoning and Texting still work)
+  Python, Reasoning, Texting, Agents and Long Context still work)
 - Node.js ≥ 22.22.2 (ESLint 10 and Stylelint 18 require this version)
 - npm dependencies: `npm install` (ESLint, HTML-Validate, Stylelint, axe-core, jscpd, Prettier)
 - Chromium/Chrome: found automatically (Playwright cache `~/Library/Caches/ms-playwright`,
-  `/Applications/Google Chrome.app`, …). Alternatively set `CHROME_PATH=/path/to/binary`.
+  `/Applications/Google Chrome.app`, …). If no browser is present, install one with
+  `npx playwright install chromium`. Alternatively set `CHROME_PATH=/path/to/binary`.
 - CA certificates for HTTPS: the Docker image installs `ca-certificates`. If the trust
   store is still missing (e.g. minimal Python installations), the code automatically
   loads an existing system bundle (`/etc/ssl/cert.pem`, `/etc/ssl/certs/ca-certificates.crt`,
@@ -207,7 +223,7 @@ Server gestartet:
 The same address is shown in the footer line of the web interface (server info).
 
 1. In the "New test" drawer (right) click the dashed chip of a provider without a key
-   (`+ MiniMax`, `+ DeepSeek`, `+ Qwen Cloud Token Plan`, `+ GLM`, `+ Kimi`, `+ OpenRouter`), enter the key and
+   (`+ MiniMax`, `+ DeepSeek`, `+ Alibaba Cloud`, `+ Z.ai`, `+ Moonshot AI`, `+ OpenRouter`), enter the key and
    press "Save key". Keys are stored server-side in the volume (chmod 600); configured
    providers show a green chip with their account balance where the provider offers a
    balance endpoint. A click on the chip opens the details (masked key, balance, Base URL)
@@ -249,6 +265,8 @@ python3 bench.py run --model llama3.1 --base-url http://localhost:11434/v1 --api
 python3 bench.py run --model my-model --tasks fractal_tree,murmuration --max-corrections 5
 python3 bench.py run --model my-model --tasks py_sheet,py_debug,py_refactor,php_sheet,php_debug,php_refactor
 python3 bench.py run --model my-model --tasks r_roster,r_knapsack,t_rewrite,t_extract
+python3 bench.py run --model my-model --tasks a_files,a_records,a_booking
+python3 bench.py run --model my-model --tasks c_needle,c_crossref,c_statetrack
 python3 bench.py run --model my-model --timeout-min 5          skip tasks hanging longer than 5 minutes
 python3 bench.py run --provider deepseek --model deepseek-flash
 python3 bench.py run --models "deepseek::deepseek-flash,qwen_tokenplan::qwen4-max,minimax::MiniMax-M4"
@@ -278,7 +296,7 @@ real browser and static checks). Double-clicking `web/index.html` remains pure v
   other providers: `--api-key`/`--base-url` > `config.json` > `MINIMAX_API_KEY`/`DEEPSEEK_API_KEY`/
   `GLM_API_KEY` (or `ZAI_API_KEY`)/`KIMI_API_KEY` (or `MOONSHOT_API_KEY`)
   resp. `TOKEN_PLAN_API_KEY` (or `QWEN_TOKEN_PLAN_API_KEY`).
-  Qwen Cloud Token Plan requires a key starting with `sk-sp-` and uses
+  Alibaba Cloud requires a key starting with `sk-sp-` and uses
   `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` (Personal Edition);
   Team Edition uses an account-specific Base URL from the console, configurable via
   `--base-url` or the Base URL field in the web UI.
@@ -298,32 +316,32 @@ real browser and static checks). Double-clicking `web/index.html` remains pure v
 | OpenRouter | `openrouter` | `https://openrouter.ai/api/v1` | `sk-or-v1-…` | yes (`/credits`) | any |
 | MiniMax | `minimax` | `https://api.minimax.io/v1` (chat: `/text/chatcompletion_v2`) | – | no (console only) | (0, 1] |
 | DeepSeek | `deepseek` | `https://api.deepseek.com/v1` | `sk-…` | yes (`/user/balance`) | [0, 2] |
-| Qwen Cloud Token Plan | `qwen_tokenplan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `sk-sp-…` (required) | no (API needs AccessKey signing) | [0, 2) |
-| GLM (Z.ai) | `glm` | `https://api.z.ai/api/paas/v4` | `id.secret…` | no (console only) | [0, 1] |
-| Kimi (Moonshot) | `kimi` | `https://api.moonshot.ai/v1` | `sk-…` | yes (`/users/me/balance`) | fixed at 1.0 (not sent) |
+| Alibaba Cloud | `qwen_tokenplan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `sk-sp-…` (required) | no (API needs AccessKey signing) | [0, 2) |
+| Z.ai (GLM) | `glm` | `https://api.z.ai/api/paas/v4` | `id.secret…` | no (console only) | [0, 1] |
+| Moonshot AI (Kimi) | `kimi` | `https://api.moonshot.ai/v1` | `sk-…` | yes (`/users/me/balance`) | fixed at 1.0 (not sent) |
 
 - **Model lists** are fetched live per provider (`GET /models`) and cached for 24 h;
   "Reload models" in the drawer or `python3 bench.py models --refresh` fetches them again.
   A provider that returns no models or an error shows a warning instead of an empty list.
-  GLM has no models-list endpoint, so its catalog (glm-5.4, glm-5.3, glm-5.3-flash,
+  Z.ai has no models-list endpoint, so its catalog (glm-5.4, glm-5.3, glm-5.3-flash,
   glm-5.3-flashx, glm-5.2) is built from the documented model list.
 - **Costs**: prices come from the provider list when it contains them, otherwise from
-  documented defaults (MiniMax, DeepSeek, GLM, Kimi). Where no price is known – e.g. Qwen Cloud Token
+  documented defaults (MiniMax, DeepSeek, Z.ai, Moonshot AI). Where no price is known – e.g. Alibaba Cloud Token
   Plan, which bills in Credits – the report shows `–` instead of a wrong `$0.00`.
 - **Truncated answers** (`finish_reason: length`) are reported as an explicit error instead of
   being scored as "no code found".
 - **Temperature** is validated per provider (CLI and API answer with the allowed range).
-  Kimi fixes `temperature` at 1.0 server-side and rejects other values, so the parameter
-  is omitted from Kimi requests and the temperature setting has no effect there.
-- **GLM** keys are created as "Standard API Key" at
+  Moonshot AI fixes `temperature` at 1.0 server-side and rejects other values, so the parameter
+  is omitted from Moonshot AI requests and the temperature setting has no effect there.
+- **Z.ai** keys are created as "Standard API Key" at
   [z.ai/manage-apikey/apikey-list](https://z.ai/manage-apikey/apikey-list) (pay-as-you-go,
   format `id.secret`); Coding Plan keys use a different endpoint and are not meant for this
   API. China alternative: Base URL `https://open.bigmodel.cn/api/paas/v4` with a key from
   [open.bigmodel.cn/usercenter/apikeys](https://open.bigmodel.cn/usercenter/apikeys).
-- **Kimi** keys come from [platform.kimi.ai/console/api-keys](https://platform.kimi.ai/console/api-keys).
+- **Moonshot AI** keys come from [platform.kimi.ai/console/api-keys](https://platform.kimi.ai/console/api-keys).
   China alternative: Base URL `https://api.moonshot.cn/v1` with a key from platform.kimi.com
   (keys are not interchangeable between the two platforms).
-- **Qwen Cloud Token Plan** requires a key starting with `sk-sp-`; Personal Edition uses the
+- **Alibaba Cloud** requires a key starting with `sk-sp-`; Personal Edition uses the
   Base URL above, Team Edition an account-specific Base URL from the console (set it in the
   key editor or via `--base-url`). Note: Alibaba documents Token Plan keys for AI coding
   tools – custom applications and automated scripts are outside the permitted scope and can
@@ -354,14 +372,14 @@ remain unchanged.
   (tokens sum vs. factor, total cost and total duration as label at the point,
   equal point sizes, target zone)
 - Test drawer ("New test", right) with compact key management for OpenRouter, MiniMax,
-  DeepSeek, Qwen Cloud Token Plan, GLM and Kimi: every provider is one chip, two per row, all chips the
+  DeepSeek, Alibaba Cloud, Z.ai and Moonshot AI: every provider is one chip, two per row, all chips the
   same size with the balance badge and the `⋯` at identical positions; providers without a
   key are dashed. A click on a chip opens the details (masked key, balance, Base URL) with
   "change"/"remove", the key editor (key + Base URL) opens in the same place. The chip layout
   never shifts, whether the details or the key editor are open or closed
 - Balance badges: OpenRouter (`/credits`), DeepSeek (`/user/balance`, shown with `$` for
-  USD accounts) and Kimi (`/users/me/balance`, USD) display the account balance; MiniMax,
-  Qwen Cloud Token Plan and GLM have no
+  USD accounts) and Moonshot AI (`/users/me/balance`, USD) display the account balance; MiniMax,
+  Alibaba Cloud and Z.ai have no
   balance endpoint for regular API keys, so no badge is shown there
 - Searchable model dropdown with the merged catalog of all configured providers, each model
   tagged with its provider, max. 4 at once; "Reload models" fetches all lists again
@@ -433,10 +451,12 @@ eslint.config.mjs  ESLint rules for generated HTML/JS solutions
 package.json    Node dependencies and start scripts
 package-lock.json  pinned Node dependencies
 tasks.py        task prompts: six physics animations + six coding tasks (Python/PHP build,
-                feature, debug, refactor) + eight reasoning + six texting tasks
+                feature, debug, refactor) + six reasoning + six texting + three agents
+                + three long-context tasks
                 + reference/demo animations
 checks/         hidden acceptance tests and static analyzers for Python and PHP,
-                deterministic JSON verifiers + reference answers for Reasoning/Texting
+                deterministic JSON verifiers + reference answers for Reasoning/Texting/Context,
+                mock environments + state verifiers for Agents (agents/environment.py)
 config.json     provider configuration (OpenRouter api_key/base_url, providers.{minimax,deepseek,qwen_tokenplan,glm,kimi}), local with chmod 600
 models_cache.json  cached model lists per provider (24 h, versioned)
 results/        one JSON per run (raw data)

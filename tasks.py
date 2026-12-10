@@ -214,21 +214,6 @@ TASKS = [
         ),
     },
     {
-        "id": "r_zebra",
-        "title": "Logik-Raster",
-        "lang": "reasoning",
-        "prompt": (
-            "Deduce the full assignment of a 5-house logic grid. Attributes and canonical values: color (yellow, blue, red, green, white), nation (norwegian, dane, brit, german, swede), drink (water, tea, milk, coffee, beer), smoke (dunhill, blend, pallmall, prince, bluemaster), pet (cats, horses, birds, fish, dogs). Natural capitalization/spacing (e.g. Pall Mall) is accepted. Clues: "
-            "Brit lives in red house; Swede keeps dogs; Dane drinks tea; green house drinks coffee; Pall Mall smoker keeps birds; "
-            "yellow house smokes Dunhill; German smokes Prince; Blue Master smoker drinks beer; Blend smoker lives next to cats keeper; "
-            "Dunhill smoker lives next to horses keeper; Norwegian lives next to blue house; Blend smoker lives next to water drinker; "
-            "green house is immediately left of white house; middle house drinks milk; first house is Norwegian; "
-            "Norwegian drinks water; green house is German; fish keeper smokes Prince; beer drinker is Swede; white house keeps dogs; Blend smoker is Dane. "
-            "Reply with one ```json code block: {\"steps\": [{\"metric\": \"clues_satisfied\", \"value\": n}, {\"metric\": \"houses_filled\", \"value\": n}], "
-            "\"answer\": {\"grid\": {\"1\": {\"color\": ..., \"nation\": ..., \"drink\": ..., \"smoke\": ..., \"pet\": ...}, ... \"5\": {...}}}}."
-        ),
-    },
-    {
         "id": "r_stdout",
         "title": "Programm-Vorhersage",
         "lang": "reasoning",
@@ -236,16 +221,6 @@ TASKS = [
             "Predict the EXACT stdout of this Python program (reason about memoization mutation, generators, float equality):\n\n```python\n"
             + REASONING_FIXTURES["stdout"]["snippet"]
             + "```\n\nReply with one ```json code block: {\"steps\": [{\"metric\": \"line_count\", \"value\": n}, {\"metric\": \"exit_code\", \"value\": n}], \"answer\": {\"stdout\": \"<exact stdout including newlines>\"}}."
-        ),
-    },
-    {
-        "id": "r_fraction",
-        "title": "Exakte Wahrscheinlichkeit",
-        "lang": "reasoning",
-        "prompt": (
-            "Given P(A)=5/12, P(B|A)=4/11, P(B|not A)=5/11, P(C|B)=3/10, P(D|B and C)=2/9. "
-            "Compute P(B and C and D) as an EXACT reduced fraction using total probability for P(B). "
-            "Reply with one ```json code block: {\"steps\": [{\"metric\": \"p_a\", \"value\": \"5/12\"}, {\"metric\": \"p_b_given_a\", \"value\": \"4/11\"}, {\"metric\": \"p_b_given_not_a\", \"value\": \"5/11\"}, {\"metric\": \"p_b\", \"value\": \"...\"}, {\"metric\": \"p_c_given_b\", \"value\": \"3/10\"}, {\"metric\": \"p_d_given_bc\", \"value\": \"2/9\"}], \"answer\": {\"fraction\": \"p/q\"}} (reduced)."
         ),
     },
     {
@@ -945,5 +920,146 @@ TASKS += [
             f"Constraints: {json.dumps({k: v for k, v in TEXTING_FIXTURES['t_edit'].items() if k != 'source'}, ensure_ascii=False)} "
             "Answer: {\"text\": ...}. Steps: edits_made (word-level edit operations: each replaced, inserted or deleted word counts 1; a 2-word-to-1-word replacement counts 2) and word_count of your output. "
         ),
+    },
+]
+
+CONTEXT_FIXTURES = json.loads((Path(__file__).resolve().parent / "checks" / "context" / "fixtures.json").read_text(encoding="utf-8"))
+
+_NEEDLE = CONTEXT_FIXTURES["needle"]
+_CROSSREF = CONTEXT_FIXTURES["crossref"]
+_STATETRACK = CONTEXT_FIXTURES["statetrack"]
+
+TASKS += [
+    {
+        "id": "c_needle", "title": "Multi-Needle-Retrieval", "lang": "context",
+        "prompt": (
+            "The knowledge base export below contains many entries. Exactly 12 entries document a special "
+            "attribute (calibration_code, vault_code, license_key, ...) for a specific entity. Find ALL 12 facts "
+            "and report their exact values plus the entry id ([KB-xxxx]) where each fact is documented. "
+            "Beware of near-miss entities with similar names (e.g. 'Generator Unit 70' is NOT 'Generator Unit 7') "
+            "and distractor entries with similar fields. Questions:\n"
+            + "\n".join(f"- {q['key']}: {q['question']}" for q in _NEEDLE["questions"])
+            + "\n\nReply with one ```json code block: {\"steps\": [{\"metric\": \"entry_count\", \"value\": <total number of KB entries in the document>}, "
+            "{\"metric\": \"values_found\", \"value\": <number of non-empty values you submit>}, {\"metric\": \"sources_found\", \"value\": <number of non-empty source ids you submit>}], "
+            "\"answer\": {\"values\": {\"<question_key>\": \"<exact value>\", ...}, \"sources\": {\"<question_key>\": \"KB-xxxx\", ...}}}.\n\n"
+            "=== DOCUMENT START ===\n" + _NEEDLE["document"] + "\n=== DOCUMENT END ==="
+        ),
+    },
+    {
+        "id": "c_crossref", "title": "Cross-Referenz-Auflösung", "lang": "context",
+        "prompt": (
+            "The financial export below has four sections (CUSTOMERS, PROJECTS, INVOICES, PAYMENTS) that reference "
+            "each other by id: invoice.project -> project.id, project.customer -> customer.id, payment.invoice -> invoice.id. "
+            "An invoice is PAID if and only if a payment references its id. Compute ALL of the following exactly:\n"
+            "1. unpaid_emea_total: sum of amounts of all UNPAID invoices whose project's customer has region EMEA (round to 2 decimals).\n"
+            "2. unpaid_emea_invoices: the sorted list of those invoice ids.\n"
+            "3. top_payer: name of the customer whose invoices received the highest total payment amount (join payments -> invoices -> projects -> customers).\n"
+            "4. apac_overdue_projects: number of DISTINCT projects with at least one unpaid invoice due before 2026-11-01 whose customer has region APAC.\n"
+            f"5. project_paid_total: sum of payment amounts for invoices belonging to project {_CROSSREF['target_project']} (round to 2 decimals).\n"
+            "6. customers_without_projects: number of customers that no project references.\n\n"
+            "Reply with one ```json code block: {\"steps\": [{\"metric\": \"customer_count\", \"value\": <number of CUSTOMERS records>}, "
+            "{\"metric\": \"invoice_count\", \"value\": <number of INVOICES records>}, "
+            "{\"metric\": \"unpaid_emea_count\", \"value\": <length of your submitted invoice list>}, "
+            "{\"metric\": \"unpaid_emea_sum\", \"value\": <sum of the amounts of the invoice ids you submit, rounded to 2 decimals>}], "
+            "\"answer\": {\"unpaid_emea_total\": n, \"unpaid_emea_invoices\": [ids], \"top_payer\": \"name\", "
+            "\"apac_overdue_projects\": n, \"project_paid_total\": n, \"customers_without_projects\": n}}.\n\n"
+            "=== DOCUMENT START ===\n" + _CROSSREF["document"] + "\n=== DOCUMENT END ==="
+        ),
+    },
+    {
+        "id": "c_statetrack", "title": "State-Tracking über Changelog", "lang": "context",
+        "prompt": (
+            "The changelog below mutates a key-value store. Apply EVERY operation strictly in order using the "
+            "semantics documented at the top of the changelog. Report the FINAL values of the listed keys "
+            "(use null for keys that no longer exist) and the values of the checkpoint keys at BOTH checkpoints "
+            "(after OP 0250 and after OP 0500, use null for missing keys).\n"
+            f"Final keys: {json.dumps(_STATETRACK['final_keys'])}\n"
+            f"Checkpoint keys: {json.dumps(_STATETRACK['checkpoint_keys'])}\n\n"
+            "Reply with one ```json code block: {\"steps\": [{\"metric\": \"ops_total\", \"value\": <total number of OP lines in the changelog>}, "
+            "{\"metric\": \"final_numeric_sum\", \"value\": <sum of the integer values among your submitted final values>}, "
+            "{\"metric\": \"checkpoint_numeric_sum\", \"value\": <sum of the integer values among ALL your submitted checkpoint values>}], "
+            "\"answer\": {\"final\": {\"<key>\": value, ...}, \"checkpoints\": {\"250\": {\"<key>\": value, ...}, \"500\": {\"<key>\": value, ...}}}}.\n\n"
+            "=== DOCUMENT START ===\n" + _STATETRACK["document"] + "\n=== DOCUMENT END ==="
+        ),
+    },
+]
+
+AGENTS_FIXTURES = json.loads((Path(__file__).resolve().parent / "checks" / "agents" / "fixtures.json").read_text(encoding="utf-8"))
+
+_BOOKING_MEETINGS = AGENTS_FIXTURES["a_booking"]["goal"]["meetings"]
+
+TASKS += [
+    {
+        "id": "a_files", "title": "Filesystem-Reorganisation", "lang": "agents",
+        "prompt": (
+            "You operate a mock filesystem through the provided tools. Files live under /inbox, /drafts, /tmp and "
+            "/docs (inspect with list_files). Reorganize it EXACTLY as follows:\n"
+            "1. Move every file from /inbox and /drafts into /sorted/<category>/ and rename it with the prefix "
+            "2026_ (example: /inbox/report_q1.pdf -> /sorted/documents/2026_report_q1.pdf). Categories by extension: "
+            "documents = pdf, doc, docx, txt; images = jpg, jpeg, png; data = csv, xls, xlsx; archives = zip, tar, gz.\n"
+            "2. Delete every *.tmp file anywhere, plus /tmp/leftover.log.\n"
+            "3. Leave /docs completely untouched.\n"
+            "4. Write /sorted/manifest.json containing exactly this JSON object: {\"documents\": <files moved into "
+            "documents>, \"images\": <files moved into images>, \"data\": <files moved into data>, \"archives\": <files "
+            "moved into archives>, \"deleted\": <number of deleted files>}.\n"
+            "The checker compares the exact final file tree and file contents. Work only through the tools. "
+            "When finished, reply WITHOUT tool calls with one ```json code block: "
+            "{\"steps\": [{\"metric\": \"file_count\", \"value\": <total files in the final state>}, "
+            "{\"metric\": \"move_calls\", \"value\": <number of successful move_file calls you made>}, "
+            "{\"metric\": \"delete_calls\", \"value\": <number of successful delete_file calls you made>}], "
+            "\"answer\": {\"file_count\": n, \"moved\": n, \"deleted\": n, \"manifest\": {...}}}."
+        ),
+        "agent_env": AGENTS_FIXTURES["a_files"]["env"],
+        "agent_tools": AGENTS_FIXTURES["a_files"]["tools"],
+        "max_tool_calls": AGENTS_FIXTURES["a_files"]["max_tool_calls"],
+        "max_rounds": AGENTS_FIXTURES["a_files"]["max_rounds"],
+    },
+    {
+        "id": "a_records", "title": "Record-Reparatur", "lang": "agents",
+        "prompt": (
+            "You repair a mock record store through the provided tools. The collection contacts holds 20 records "
+            "with defects. Apply these rules to every surviving record:\n"
+            "1. email must equal <first>.<last>@company.tld in lowercase - derive it from the first/last fields "
+            "whenever it is missing or invalid.\n"
+            "2. age must be an integer (convert numeric strings).\n"
+            "3. status must be lowercase active or inactive (normalize case; any other value becomes inactive).\n"
+            "4. country must be present; derive it from region: EU -> DE, NA -> US, AS -> JP.\n"
+            "5. Duplicates: records whose derived email equals another record's derived email are duplicates - "
+            "keep the record with the smallest id, delete the others.\n"
+            "6. Insert into collection meta a record {\"id\": \"audit\", \"fixed\": <number of surviving contact "
+            "records whose content differs from the initial state>, \"deleted\": <number of duplicate records "
+            "deleted>, \"total\": <final number of contact records>}.\n"
+            "The checker compares every surviving record against the exact expected content. Work only through "
+            "the tools. When finished, reply WITHOUT tool calls with one ```json code block: "
+            "{\"steps\": [{\"metric\": \"contact_count\", \"value\": <final number of contact records>}, "
+            "{\"metric\": \"updated_records\", \"value\": <number of distinct contact records you successfully "
+            "updated via update_record>}, {\"metric\": \"delete_calls\", \"value\": <number of successful "
+            "delete_record calls on contacts>}], \"answer\": {\"total\": n, \"fixed\": n, \"deleted\": n}}."
+        ),
+        "agent_env": AGENTS_FIXTURES["a_records"]["env"],
+        "agent_tools": AGENTS_FIXTURES["a_records"]["tools"],
+        "max_tool_calls": AGENTS_FIXTURES["a_records"]["max_tool_calls"],
+        "max_rounds": AGENTS_FIXTURES["a_records"]["max_rounds"],
+    },
+    {
+        "id": "a_booking", "title": "Constraint-Buchung", "lang": "agents",
+        "prompt": (
+            "You book meeting rooms through the provided tools for 2026-12-14. Meetings (id, title, attendees, "
+            "required slot): "
+            + "; ".join(f"{m['id']} {m['title']} {m['attendees']} people {m['slot']}" for m in _BOOKING_MEETINGS)
+            + ". Rooms have capacities and hourly costs (inspect with search_rooms). Each booking costs the room's "
+            "hourly rate for its one-hour slot. Constraints: every meeting booked exactly once at its required slot; "
+            "room capacity >= attendees; no room double-booked in the same slot; total cost <= budget 110. "
+            "OBJECTIVE: minimize total cost - the checker requires the exact optimum, not just any valid booking. "
+            "The environment rejects conflicts and budget overruns with error results; handle them. "
+            "When finished, reply WITHOUT tool calls with one ```json code block: "
+            "{\"steps\": [{\"metric\": \"total_cost\", \"value\": <total spent>}, "
+            "{\"metric\": \"bookings_count\", \"value\": <number of active bookings>}], "
+            "\"answer\": {\"total_cost\": n, \"bookings\": {\"M1\": \"<room_id>\", ...}}}."
+        ),
+        "agent_env": AGENTS_FIXTURES["a_booking"]["env"],
+        "agent_tools": AGENTS_FIXTURES["a_booking"]["tools"],
+        "max_tool_calls": AGENTS_FIXTURES["a_booking"]["max_tool_calls"],
+        "max_rounds": AGENTS_FIXTURES["a_booking"]["max_rounds"],
     },
 ]

@@ -24,12 +24,16 @@ const TASK_ART = {
   php_refactor: 'code',
   r_roster: 'reasoning',
   r_knapsack: 'reasoning',
-  r_zebra: 'reasoning',
   r_stdout: 'reasoning',
-  r_fraction: 'reasoning',
   r_counterexample: 'reasoning',
   r_killer: 'reasoning',
-  r_permanent: 'reasoning'
+  r_permanent: 'reasoning',
+  a_files: 'agents',
+  a_records: 'agents',
+  a_booking: 'agents',
+  c_needle: 'context',
+  c_crossref: 'context',
+  c_statetrack: 'context'
 };
 const TASK_TITLE_BY_NAME = {
   'Federn / Schwerpunkt-Animation': 'spring_sync',
@@ -48,9 +52,7 @@ const TASK_TITLE_BY_NAME = {
   'Legacy-Debugging PHP Tabellen-Engine': 'php_debug',
   'Dienstplan-Reasoning': 'r_roster',
   'Optimierungs-Reasoning': 'r_knapsack',
-  'Logik-Raster': 'r_zebra',
   'Programm-Vorhersage': 'r_stdout',
-  'Exakte Wahrscheinlichkeit': 'r_fraction',
   'Gegenbeispiel-Suche': 'r_counterexample',
   'Killer-Sudoku': 'r_killer',
   'Exaktes Zählproblem': 'r_permanent',
@@ -59,13 +61,21 @@ const TASK_TITLE_BY_NAME = {
   'Fakentreue Zusammenfassung': 't_summary',
   'Lipogramm-Deeskalation': 't_lipogram',
   'Thread-Antwort': 't_reply',
-  'Minimal-Edit': 't_edit'
+  'Minimal-Edit': 't_edit',
+  'Filesystem-Reorganisation': 'a_files',
+  'Record-Reparatur': 'a_records',
+  'Constraint-Buchung': 'a_booking',
+  'Multi-Needle-Retrieval': 'c_needle',
+  'Cross-Referenz-Auflösung': 'c_crossref',
+  'State-Tracking über Changelog': 'c_statetrack'
 };
 const TASK_GROUPS = [
   { id: 'physics', icon: '⚛', nameKey: 'group.physics', shortKey: 'group.physics.short', base_s: 25, tasks: ['spring_sync', 'umbrella_rain', 'fractal_tree', 'murmuration', 'glacier_melt', 'ant_colony'] },
   { id: 'coding', icon: '⌨', nameKey: 'group.coding', shortKey: 'group.coding.short', live: false, base_s: 35, tasks: ['py_sheet', 'py_debug', 'py_refactor', 'php_sheet', 'php_debug', 'php_refactor'] },
-  { id: 'reasoning', icon: '🧠', nameKey: 'group.reasoning', shortKey: 'group.reasoning.short', live: false, base_s: 40, tasks: ['r_roster', 'r_knapsack', 'r_zebra', 'r_stdout', 'r_fraction', 'r_counterexample', 'r_killer', 'r_permanent'] },
-  { id: 'texting', icon: '✍', nameKey: 'group.texting', shortKey: 'group.texting.short', live: false, base_s: 20, tasks: ['t_rewrite', 't_extract', 't_summary', 't_lipogram', 't_reply', 't_edit'] }
+  { id: 'reasoning', icon: '🧠', nameKey: 'group.reasoning', shortKey: 'group.reasoning.short', live: false, base_s: 40, tasks: ['r_roster', 'r_knapsack', 'r_stdout', 'r_counterexample', 'r_killer', 'r_permanent'] },
+  { id: 'texting', icon: '✍', nameKey: 'group.texting', shortKey: 'group.texting.short', live: false, base_s: 20, tasks: ['t_rewrite', 't_extract', 't_summary', 't_lipogram', 't_reply', 't_edit'] },
+  { id: 'agents', icon: '🛠', nameKey: 'group.agents', shortKey: 'group.agents.short', live: false, base_s: 90, tasks: ['a_files', 'a_records', 'a_booking'] },
+  { id: 'context', icon: '📚', nameKey: 'group.context', shortKey: 'group.context.short', live: false, base_s: 150, tasks: ['c_needle', 'c_crossref', 'c_statetrack'] }
 ];
 const GROUP_OF_TASK = {};
 for (const group of TASK_GROUPS) for (const id of group.tasks) GROUP_OF_TASK[id] = group.id;
@@ -79,11 +89,11 @@ const G_ECON = { i18n: 'compare.gEcon', rows: ['tokens', 'time', 'speed', 'raw',
 const G_PROCESS = { i18n: 'drawer.gProcess', rows: ['processQuality'] };
 const GROUPS = [G_FUNCTION, G_CODE, G_BROWSER, G_ECON];
 function isTextLang(lang) {
-  return lang === 'reasoning' || lang === 'texting';
+  return lang === 'reasoning' || lang === 'texting' || lang === 'context' || lang === 'agents';
 }
 
 function isTextGroup(group) {
-  return group === 'reasoning' || group === 'texting';
+  return group === 'reasoning' || group === 'texting' || group === 'agents' || group === 'context';
 }
 
 function metricInfoKey(key) {
@@ -382,7 +392,7 @@ function selectedTaskIds() {
   return TASK_GROUPS.filter(g => state.groupsPicked.has(g.id)).flatMap(g => g.tasks);
 }
 
-const TASK_BASE_S = { r_roster: 120, r_knapsack: 300, r_zebra: 75, r_stdout: 10, r_fraction: 5, r_counterexample: 50, r_killer: 290, r_permanent: 740, t_rewrite: 60, t_extract: 40, t_summary: 45, t_lipogram: 90, t_reply: 45, t_edit: 40 };
+const TASK_BASE_S = { r_roster: 120, r_knapsack: 300, r_stdout: 10, r_counterexample: 50, r_killer: 290, r_permanent: 740, t_rewrite: 60, t_extract: 40, t_summary: 45, t_lipogram: 90, t_reply: 45, t_edit: 40, a_files: 120, a_records: 100, a_booking: 60, c_needle: 120, c_crossref: 180, c_statetrack: 240 };
 
 function groupSeconds(groupId) {
   const group = TASK_GROUPS.find(g => g.id === groupId);
@@ -693,10 +703,18 @@ function renderScatter(models, statsMap) {
     $('scatter').innerHTML = '<div class="empty">' + esc(t('overview.empty')) + '</div>';
     return;
   }
-  const W = 560, H = 340, L = 64, R = 16, T = 16, B = 44;
+  const W = 560, H = 340, R = 16, T = 16, B = 44;
   const xMin = Math.min(60, Math.floor(Math.min(...points.map(p => p.factor)) / 10) * 10);
   const xMax = 100;
   const yMax = Math.max(...points.map(p => p.tokensTotal)) * 1.25;
+  const rawStep = yMax / 4;
+  const mag = 10 ** Math.floor(Math.log10(rawStep));
+  const norm = rawStep / mag;
+  const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag;
+  const yTicks = [];
+  for (let v = 0; v <= yMax; v += step) yTicks.push(v);
+  const tickWidth = Math.max(...yTicks.map(v => fmt(v, 0).length)) * 6.2;
+  const L = Math.ceil(tickWidth + 34);
   const x = f => L + ((f - xMin) / (xMax - xMin)) * (W - L - R);
   const y = v => T + (1 - v / yMax) * (H - T - B);
   let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(t('overview.scatterTitle')) + '">';
@@ -708,16 +726,12 @@ function renderScatter(models, statsMap) {
     s += '<line x1="' + x(tick) + '" y1="' + T + '" x2="' + x(tick) + '" y2="' + (H - B) + '" stroke="#232a45"></line>';
     s += '<text x="' + x(tick) + '" y="' + (H - B + 16) + '" text-anchor="middle">' + tick + ' %</text>';
   }
-  const rawStep = yMax / 4;
-  const mag = 10 ** Math.floor(Math.log10(rawStep));
-  const norm = rawStep / mag;
-  const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag;
-  for (let v = 0; v <= yMax; v += step) {
+  for (const v of yTicks) {
     s += '<line x1="' + L + '" y1="' + y(v) + '" x2="' + (W - R) + '" y2="' + y(v) + '" stroke="#232a45"></line>';
     s += '<text x="' + (L - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + fmt(v, 0) + '</text>';
   }
   s += '<text class="axis-title" x="' + ((L + W - R) / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(t('overview.axisX')) + '</text>';
-  s += '<text class="axis-title" transform="rotate(-90 14 ' + ((T + H - B) / 2) + ')" x="14" y="' + ((T + H - B) / 2) + '" text-anchor="middle">' + esc(t('overview.axisY')) + '</text>';
+  s += '<text class="axis-title" transform="rotate(-90 12 ' + ((T + H - B) / 2) + ')" x="12" y="' + ((T + H - B) / 2) + '" text-anchor="middle">' + esc(t('overview.axisY')) + '</text>';
   const obstacles = points.map(p => {
     const cx = x(p.factor), cy = y(p.tokensTotal);
     return { left: cx - 10, right: cx + 10, top: cy - 10, bottom: cy + 10 };
@@ -946,6 +960,7 @@ function renderDrawer() {
       { g: t('drawer.gFunktion'), rows: isCode ? [
         [t('task.quality'), task.quality + ' %', 'drawer.testsInfo'],
         [t('task.tests'), task.tests ? task.tests.passed + '/' + task.tests.total : '–', 'drawer.testsInfo'],
+        ...(task.agent ? [[t('task.toolCalls'), task.agent.tool_calls, 'drawer.toolCallsInfo'], [t('task.invalidCalls'), task.agent.invalid_calls, 'drawer.invalidCallsInfo']] : []),
         ...(task.debug ? [[t('task.debugPrecision'), task.debug.fixed + '/' + task.debug.total, 'drawer.debugInfo']] : [])
       ] : [
         [t('task.quality'), task.quality + ' %', 'metric.quality.info'],

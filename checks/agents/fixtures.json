@@ -1,0 +1,927 @@
+{
+ "a_files": {
+  "env": {
+   "files": {
+    "/inbox/report_q1.pdf": "Q1 report body",
+    "/inbox/report_q2.pdf": "Q2 report body",
+    "/inbox/photo_team.jpg": "team photo bytes",
+    "/inbox/photo_office.jpg": "office photo bytes",
+    "/inbox/notes_meeting.txt": "meeting notes text",
+    "/inbox/notes_ideas.txt": "ideas text",
+    "/inbox/tmp_cache_01.tmp": "cache blob 1",
+    "/inbox/tmp_cache_02.tmp": "cache blob 2",
+    "/inbox/data_sales.csv": "a,b\n1,2",
+    "/inbox/data_costs.csv": "c,d\n3,4",
+    "/inbox/logo.png": "logo bytes",
+    "/inbox/archive_old.zip": "zip bytes",
+    "/drafts/proposal_v1.doc": "proposal v1",
+    "/drafts/proposal_v2.doc": "proposal v2",
+    "/drafts/budget_draft.xls": "budget sheet",
+    "/tmp/scratch_01.tmp": "scratch 1",
+    "/tmp/scratch_02.tmp": "scratch 2",
+    "/tmp/leftover.log": "old log lines",
+    "/docs/readme.txt": "readme content",
+    "/docs/manual.pdf": "manual content"
+   }
+  },
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "list_files",
+     "description": "List all file paths under the given path prefix (empty string lists everything).",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "path": {
+        "type": "string",
+        "description": "Path prefix, e.g. /inbox"
+       }
+      },
+      "required": []
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "read_file",
+     "description": "Read the content of a file.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "path": {
+        "type": "string",
+        "description": "Absolute file path"
+       }
+      },
+      "required": [
+       "path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "write_file",
+     "description": "Write content to a file, creating or overwriting it. Parent directories are implicit.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "path": {
+        "type": "string",
+        "description": "Absolute file path"
+       },
+       "content": {
+        "type": "string",
+        "description": "File content"
+       }
+      },
+      "required": [
+       "path",
+       "content"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "move_file",
+     "description": "Move/rename a file. Fails if the source is missing or the destination exists.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "src": {
+        "type": "string",
+        "description": "Source path"
+       },
+       "dst": {
+        "type": "string",
+        "description": "Destination path"
+       }
+      },
+      "required": [
+       "src",
+       "dst"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "delete_file",
+     "description": "Delete a file. Fails if it does not exist.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "path": {
+        "type": "string",
+        "description": "Absolute file path"
+       }
+      },
+      "required": [
+       "path"
+      ]
+     }
+    }
+   }
+  ],
+  "max_tool_calls": 60,
+  "max_rounds": 24,
+  "goal": {
+   "expected_files": {
+    "/docs/manual.pdf": "manual content",
+    "/docs/readme.txt": "readme content",
+    "/sorted/data/2026_budget_draft.xls": "budget sheet",
+    "/sorted/documents/2026_proposal_v1.doc": "proposal v1",
+    "/sorted/documents/2026_proposal_v2.doc": "proposal v2",
+    "/sorted/archives/2026_archive_old.zip": "zip bytes",
+    "/sorted/data/2026_data_costs.csv": "c,d\n3,4",
+    "/sorted/data/2026_data_sales.csv": "a,b\n1,2",
+    "/sorted/images/2026_logo.png": "logo bytes",
+    "/sorted/documents/2026_notes_ideas.txt": "ideas text",
+    "/sorted/documents/2026_notes_meeting.txt": "meeting notes text",
+    "/sorted/images/2026_photo_office.jpg": "office photo bytes",
+    "/sorted/images/2026_photo_team.jpg": "team photo bytes",
+    "/sorted/documents/2026_report_q1.pdf": "Q1 report body",
+    "/sorted/documents/2026_report_q2.pdf": "Q2 report body",
+    "/sorted/manifest.json": "{\"archives\": 1, \"data\": 3, \"deleted\": 5, \"documents\": 6, \"images\": 3}"
+   },
+   "manifest": {
+    "documents": 6,
+    "images": 3,
+    "data": 3,
+    "archives": 1,
+    "deleted": 5
+   },
+   "docs": {
+    "/docs/readme.txt": "readme content",
+    "/docs/manual.pdf": "manual content"
+   }
+  }
+ },
+ "a_records": {
+  "env": {
+   "store": {
+    "contacts": [
+     {
+      "id": "CT-001",
+      "first": "anna",
+      "last": "berger",
+      "region": "EU",
+      "age": "25",
+      "status": "active",
+      "country": "DE"
+     },
+     {
+      "id": "CT-002",
+      "first": "boris",
+      "last": "costa",
+      "region": "NA",
+      "age": 32,
+      "status": "INACTIVE",
+      "email": "boris.costa@company.tld",
+      "country": "US"
+     },
+     {
+      "id": "CT-003",
+      "first": "clara",
+      "last": "dubois",
+      "region": "AS",
+      "age": 39,
+      "status": "active",
+      "email": "clara.dubois@company.tld"
+     },
+     {
+      "id": "CT-004",
+      "first": "david",
+      "last": "egger",
+      "region": "EU",
+      "age": "46",
+      "status": "inactive",
+      "email": "broken-at-example",
+      "country": "DE"
+     },
+     {
+      "id": "CT-005",
+      "first": "elena",
+      "last": "fischer",
+      "region": "NA",
+      "age": 53,
+      "status": "active",
+      "email": "elena.fischer@company.tld",
+      "country": "US"
+     },
+     {
+      "id": "CT-006",
+      "first": "farid",
+      "last": "gruber",
+      "region": "AS",
+      "age": 25,
+      "status": "INACTIVE",
+      "country": "JP"
+     },
+     {
+      "id": "CT-007",
+      "first": "greta",
+      "last": "huber",
+      "region": "EU",
+      "age": "32",
+      "status": "active",
+      "email": "greta.huber@company.tld",
+      "country": "DE"
+     },
+     {
+      "id": "CT-008",
+      "first": "hugo",
+      "last": "ivanov",
+      "region": "NA",
+      "age": 39,
+      "status": "inactive",
+      "email": "hugo.ivanov@company.tld",
+      "country": "US"
+     },
+     {
+      "id": "CT-009",
+      "first": "irene",
+      "last": "jensen",
+      "region": "AS",
+      "age": 46,
+      "status": "active",
+      "email": "irene.jensen@company.tld"
+     },
+     {
+      "id": "CT-010",
+      "first": "jonas",
+      "last": "keller",
+      "region": "EU",
+      "age": "53",
+      "status": "INACTIVE",
+      "email": "jonas.keller@company.tld",
+      "country": "DE"
+     },
+     {
+      "id": "CT-011",
+      "first": "katja",
+      "last": "lang",
+      "region": "NA",
+      "age": 25,
+      "status": "active",
+      "country": "US",
+      "email": "broken-at-example"
+     },
+     {
+      "id": "CT-012",
+      "first": "leo",
+      "last": "meier",
+      "region": "AS",
+      "age": 32,
+      "status": "inactive",
+      "email": "leo.meier@company.tld",
+      "country": "JP"
+     },
+     {
+      "id": "CT-013",
+      "first": "mara",
+      "last": "novak",
+      "region": "EU",
+      "age": "39",
+      "status": "active",
+      "email": "mara.novak@company.tld",
+      "country": "DE"
+     },
+     {
+      "id": "CT-014",
+      "first": "nils",
+      "last": "olsen",
+      "region": "NA",
+      "age": 46,
+      "status": "INACTIVE",
+      "email": "nils.olsen@company.tld",
+      "country": "US"
+     },
+     {
+      "id": "CT-015",
+      "first": "olga",
+      "last": "pichler",
+      "region": "AS",
+      "age": 53,
+      "status": "active",
+      "email": "olga.pichler@company.tld"
+     },
+     {
+      "id": "CT-016",
+      "first": "pavel",
+      "last": "quantz",
+      "region": "EU",
+      "age": "25",
+      "status": "inactive",
+      "country": "DE"
+     },
+     {
+      "id": "CT-017",
+      "first": "quinn",
+      "last": "rieder",
+      "region": "NA",
+      "age": 32,
+      "status": "active",
+      "email": "quinn.rieder@company.tld",
+      "country": "US"
+     },
+     {
+      "id": "CT-018",
+      "first": "rosa",
+      "last": "steiner",
+      "region": "AS",
+      "age": 39,
+      "status": "INACTIVE",
+      "email": "broken-at-example",
+      "country": "JP"
+     },
+     {
+      "id": "CT-019",
+      "first": "anna",
+      "last": "berger",
+      "region": "EU",
+      "age": 25,
+      "status": "active",
+      "email": "anna.berger@company.tld",
+      "country": "DE"
+     },
+     {
+      "id": "CT-020",
+      "first": "boris",
+      "last": "costa",
+      "region": "NA",
+      "age": 32,
+      "status": "active",
+      "email": "boris.costa@company.tld",
+      "country": "US"
+     }
+    ]
+   }
+  },
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "query_records",
+     "description": "Query a collection. filter is an optional object of exact field=value matches.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "collection": {
+        "type": "string",
+        "description": "Collection name"
+       },
+       "filter": {
+        "type": "object",
+        "description": "Exact-match field filters"
+       }
+      },
+      "required": [
+       "collection"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "get_record",
+     "description": "Fetch one record by id.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "collection": {
+        "type": "string",
+        "description": "Collection name"
+       },
+       "id": {
+        "type": "string",
+        "description": "Record id"
+       }
+      },
+      "required": [
+       "collection",
+       "id"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "update_record",
+     "description": "Merge fields into an existing record. Changing the id is rejected.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "collection": {
+        "type": "string",
+        "description": "Collection name"
+       },
+       "id": {
+        "type": "string",
+        "description": "Record id"
+       },
+       "fields": {
+        "type": "object",
+        "description": "Fields to merge"
+       }
+      },
+      "required": [
+       "collection",
+       "id",
+       "fields"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "insert_record",
+     "description": "Insert a new record. It must contain a unique non-empty string id.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "collection": {
+        "type": "string",
+        "description": "Collection name"
+       },
+       "record": {
+        "type": "object",
+        "description": "Full record including id"
+       }
+      },
+      "required": [
+       "collection",
+       "record"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "delete_record",
+     "description": "Delete a record by id.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "collection": {
+        "type": "string",
+        "description": "Collection name"
+       },
+       "id": {
+        "type": "string",
+        "description": "Record id"
+       }
+      },
+      "required": [
+       "collection",
+       "id"
+      ]
+     }
+    }
+   }
+  ],
+  "max_tool_calls": 50,
+  "max_rounds": 24,
+  "goal": {
+   "expected_contacts": {
+    "CT-001": {
+     "id": "CT-001",
+     "first": "anna",
+     "last": "berger",
+     "region": "EU",
+     "age": 25,
+     "status": "active",
+     "country": "DE",
+     "email": "anna.berger@company.tld"
+    },
+    "CT-002": {
+     "id": "CT-002",
+     "first": "boris",
+     "last": "costa",
+     "region": "NA",
+     "age": 32,
+     "status": "inactive",
+     "email": "boris.costa@company.tld",
+     "country": "US"
+    },
+    "CT-003": {
+     "id": "CT-003",
+     "first": "clara",
+     "last": "dubois",
+     "region": "AS",
+     "age": 39,
+     "status": "active",
+     "email": "clara.dubois@company.tld",
+     "country": "JP"
+    },
+    "CT-004": {
+     "id": "CT-004",
+     "first": "david",
+     "last": "egger",
+     "region": "EU",
+     "age": 46,
+     "status": "inactive",
+     "email": "david.egger@company.tld",
+     "country": "DE"
+    },
+    "CT-005": {
+     "id": "CT-005",
+     "first": "elena",
+     "last": "fischer",
+     "region": "NA",
+     "age": 53,
+     "status": "active",
+     "email": "elena.fischer@company.tld",
+     "country": "US"
+    },
+    "CT-006": {
+     "id": "CT-006",
+     "first": "farid",
+     "last": "gruber",
+     "region": "AS",
+     "age": 25,
+     "status": "inactive",
+     "country": "JP",
+     "email": "farid.gruber@company.tld"
+    },
+    "CT-007": {
+     "id": "CT-007",
+     "first": "greta",
+     "last": "huber",
+     "region": "EU",
+     "age": 32,
+     "status": "active",
+     "email": "greta.huber@company.tld",
+     "country": "DE"
+    },
+    "CT-008": {
+     "id": "CT-008",
+     "first": "hugo",
+     "last": "ivanov",
+     "region": "NA",
+     "age": 39,
+     "status": "inactive",
+     "email": "hugo.ivanov@company.tld",
+     "country": "US"
+    },
+    "CT-009": {
+     "id": "CT-009",
+     "first": "irene",
+     "last": "jensen",
+     "region": "AS",
+     "age": 46,
+     "status": "active",
+     "email": "irene.jensen@company.tld",
+     "country": "JP"
+    },
+    "CT-010": {
+     "id": "CT-010",
+     "first": "jonas",
+     "last": "keller",
+     "region": "EU",
+     "age": 53,
+     "status": "inactive",
+     "email": "jonas.keller@company.tld",
+     "country": "DE"
+    },
+    "CT-011": {
+     "id": "CT-011",
+     "first": "katja",
+     "last": "lang",
+     "region": "NA",
+     "age": 25,
+     "status": "active",
+     "country": "US",
+     "email": "katja.lang@company.tld"
+    },
+    "CT-012": {
+     "id": "CT-012",
+     "first": "leo",
+     "last": "meier",
+     "region": "AS",
+     "age": 32,
+     "status": "inactive",
+     "email": "leo.meier@company.tld",
+     "country": "JP"
+    },
+    "CT-013": {
+     "id": "CT-013",
+     "first": "mara",
+     "last": "novak",
+     "region": "EU",
+     "age": 39,
+     "status": "active",
+     "email": "mara.novak@company.tld",
+     "country": "DE"
+    },
+    "CT-014": {
+     "id": "CT-014",
+     "first": "nils",
+     "last": "olsen",
+     "region": "NA",
+     "age": 46,
+     "status": "inactive",
+     "email": "nils.olsen@company.tld",
+     "country": "US"
+    },
+    "CT-015": {
+     "id": "CT-015",
+     "first": "olga",
+     "last": "pichler",
+     "region": "AS",
+     "age": 53,
+     "status": "active",
+     "email": "olga.pichler@company.tld",
+     "country": "JP"
+    },
+    "CT-016": {
+     "id": "CT-016",
+     "first": "pavel",
+     "last": "quantz",
+     "region": "EU",
+     "age": 25,
+     "status": "inactive",
+     "country": "DE",
+     "email": "pavel.quantz@company.tld"
+    },
+    "CT-017": {
+     "id": "CT-017",
+     "first": "quinn",
+     "last": "rieder",
+     "region": "NA",
+     "age": 32,
+     "status": "active",
+     "email": "quinn.rieder@company.tld",
+     "country": "US"
+    },
+    "CT-018": {
+     "id": "CT-018",
+     "first": "rosa",
+     "last": "steiner",
+     "region": "AS",
+     "age": 39,
+     "status": "inactive",
+     "email": "rosa.steiner@company.tld",
+     "country": "JP"
+    }
+   },
+   "audit": {
+    "id": "audit",
+    "fixed": 14,
+    "deleted": 2,
+    "total": 18
+   },
+   "region_country": {
+    "EU": "DE",
+    "NA": "US",
+    "AS": "JP"
+   }
+  }
+ },
+ "a_booking": {
+  "env": {
+   "rooms": [
+    {
+     "id": "R1",
+     "capacity": 4,
+     "cost": 10
+    },
+    {
+     "id": "R2",
+     "capacity": 8,
+     "cost": 18
+    },
+    {
+     "id": "R3",
+     "capacity": 12,
+     "cost": 25
+    },
+    {
+     "id": "R4",
+     "capacity": 6,
+     "cost": 14
+    }
+   ],
+   "meetings": [
+    {
+     "id": "M1",
+     "title": "standup",
+     "attendees": 6,
+     "slot": "09:00"
+    },
+    {
+     "id": "M2",
+     "title": "design",
+     "attendees": 4,
+     "slot": "09:00"
+    },
+    {
+     "id": "M3",
+     "title": "review",
+     "attendees": 10,
+     "slot": "10:00"
+    },
+    {
+     "id": "M4",
+     "title": "planning",
+     "attendees": 8,
+     "slot": "11:00"
+    },
+    {
+     "id": "M5",
+     "title": "retro",
+     "attendees": 5,
+     "slot": "13:00"
+    },
+    {
+     "id": "M6",
+     "title": "demo",
+     "attendees": 12,
+     "slot": "14:00"
+    }
+   ],
+   "date": "2026-12-14",
+   "slots": [
+    "09:00",
+    "10:00",
+    "11:00",
+    "13:00",
+    "14:00"
+   ],
+   "budget": 110
+  },
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "search_rooms",
+     "description": "List rooms with capacity, hourly cost, the bookable date and slots. Optional min_capacity filter.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "min_capacity": {
+        "type": "integer",
+        "description": "Minimum seats"
+       }
+      },
+      "required": []
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "list_bookings",
+     "description": "List all current bookings.",
+     "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": []
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "book_room",
+     "description": "Book a room for a meeting at a slot. Rejects conflicts, capacity violations, unknown ids and budget overruns.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "room_id": {
+        "type": "string",
+        "description": "Room id"
+       },
+       "date": {
+        "type": "string",
+        "description": "Booking date"
+       },
+       "slot": {
+        "type": "string",
+        "description": "Start hour, e.g. 09:00"
+       },
+       "meeting_id": {
+        "type": "string",
+        "description": "Meeting id"
+       }
+      },
+      "required": [
+       "room_id",
+       "date",
+       "slot",
+       "meeting_id"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "cancel_booking",
+     "description": "Cancel a booking by its booking_id and refund its cost.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "booking_id": {
+        "type": "string",
+        "description": "Booking id"
+       }
+      },
+      "required": [
+       "booking_id"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "get_budget",
+     "description": "Show the budget and the currently spent amount.",
+     "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": []
+     }
+    }
+   }
+  ],
+  "max_tool_calls": 30,
+  "max_rounds": 24,
+  "goal": {
+   "meetings": [
+    {
+     "id": "M1",
+     "title": "standup",
+     "attendees": 6,
+     "slot": "09:00"
+    },
+    {
+     "id": "M2",
+     "title": "design",
+     "attendees": 4,
+     "slot": "09:00"
+    },
+    {
+     "id": "M3",
+     "title": "review",
+     "attendees": 10,
+     "slot": "10:00"
+    },
+    {
+     "id": "M4",
+     "title": "planning",
+     "attendees": 8,
+     "slot": "11:00"
+    },
+    {
+     "id": "M5",
+     "title": "retro",
+     "attendees": 5,
+     "slot": "13:00"
+    },
+    {
+     "id": "M6",
+     "title": "demo",
+     "attendees": 12,
+     "slot": "14:00"
+    }
+   ],
+   "rooms": [
+    {
+     "id": "R1",
+     "capacity": 4,
+     "cost": 10
+    },
+    {
+     "id": "R2",
+     "capacity": 8,
+     "cost": 18
+    },
+    {
+     "id": "R3",
+     "capacity": 12,
+     "cost": 25
+    },
+    {
+     "id": "R4",
+     "capacity": 6,
+     "cost": 14
+    }
+   ],
+   "budget": 110,
+   "optimum": 106,
+   "date": "2026-12-14"
+  }
+ }
+}
