@@ -10,7 +10,7 @@ from pathlib import Path
 TMP = tempfile.mkdtemp(prefix="llmbench-provtest-")
 os.environ["LLMBENCH_DATA_DIR"] = TMP
 os.environ["LLMBENCH_SHOTS_DIR"] = TMP + "/shots"
-for name in ("OPENROUTER_API_KEY", "OPENROUTER_BASE_URL", "MINIMAX_API_KEY", "DEEPSEEK_API_KEY", "TOKEN_PLAN_API_KEY", "QWEN_TOKEN_PLAN_API_KEY", "OPENAI_API_KEY", "OPENAI_BASE_URL"):
+for name in ("OPENROUTER_API_KEY", "OPENROUTER_BASE_URL", "MINIMAX_API_KEY", "DEEPSEEK_API_KEY", "TOKEN_PLAN_API_KEY", "QWEN_TOKEN_PLAN_API_KEY", "GLM_API_KEY", "ZAI_API_KEY", "KIMI_API_KEY", "MOONSHOT_API_KEY", "OPENAI_API_KEY", "OPENAI_BASE_URL"):
     os.environ.pop(name, None)
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -47,6 +47,8 @@ class MockHandler(BaseHTTPRequestHandler):
                 data = {"data": [{"id": "qwen4-max"}, {"id": "deepseek-v4-pro"}]}
             elif auth == "Bearer sk-mm-test":
                 data = {"data": [{"id": "MiniMax-M4"}, {"id": "MiniMax-M3.1-Flash"}, {"id": "MiniMax-M3"}]}
+            elif auth == "Bearer sk-kimi-test":
+                data = {"data": [{"id": "kimi-k3.1-pro"}, {"id": "kimi-k3.1-pro-highspeed"}, {"id": "kimi-k3"}]}
             else:
                 self.send_json(401, {"error": "bad key"})
                 return
@@ -56,6 +58,11 @@ class MockHandler(BaseHTTPRequestHandler):
                 self.send_json(401, {"error": "bad key"})
                 return
             self.send_json(200, {"is_available": True, "balance_infos": [{"currency": "CNY", "total_balance": "110.00", "granted_balance": "10.00", "topped_up_balance": "100.00"}]})
+        elif self.path == "/v1/users/me/balance":
+            if auth != "Bearer sk-kimi-test":
+                self.send_json(401, {"error": "bad key"})
+                return
+            self.send_json(200, {"code": 0, "data": {"available_balance": 49.5, "voucher_balance": 46.5, "cash_balance": 3.0}, "scode": "0x0", "status": True})
         elif self.path == "/bad/models":
             self.send_json(401, {"error": "bad key"})
         elif self.path == "/empty/models":
@@ -67,7 +74,7 @@ class MockHandler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length") or 0)
         body = json.loads(self.rfile.read(length).decode("utf-8"))
         with REQ_LOCK:
-            REQUESTS.append(("POST", self.path, body.get("model")))
+            REQUESTS.append(("POST", self.path, body.get("model"), "temperature" in body))
         if self.path == "/v1/text/chatcompletion_v2":
             if body.get("model") == "bad-model":
                 self.send_json(200, {"base_resp": {"status_code": 1004, "status_msg": "auth failed"}})
@@ -131,6 +138,8 @@ def main():
     bench.save_config("sk-mm-test", base, "minimax")
     bench.save_config("sk-ds-test", base, "deepseek")
     bench.save_config("sk-sp-test", base, "qwen_tokenplan")
+    bench.save_config("sk-glm-test", base, "glm")
+    bench.save_config("sk-kimi-test", base, "kimi")
     cfg = bench.load_config()
     assert all(cfg["providers"][pid]["api_key"] for pid in bench.PROVIDER_ORDER)
     stored = json.loads(bench.CONFIG.read_text(encoding="utf-8"))
@@ -158,6 +167,17 @@ def main():
     assert by_id[("deepseek", "deepseek-flash")]["price_per_mtok"] == 0.3
     assert by_id[("deepseek", "deepseek-flash")]["price_completion_per_mtok"] == 1.2
     assert by_id[("deepseek", "deepseek-flash")]["context"] == 1000000
+    assert ("glm", "glm-5.4") in by_id
+    assert by_id[("glm", "glm-5.4")]["price_per_mtok"] == 1.4
+    assert by_id[("glm", "glm-5.4")]["price_completion_per_mtok"] == 4.4
+    assert by_id[("glm", "glm-5.4")]["context"] == 1000000
+    assert by_id[("glm", "glm-5.3-flash")]["price_per_mtok"] == 0.15
+    assert count_model_requests("Bearer sk-glm-test") == 0
+    assert ("kimi", "kimi-k3.1-pro") in by_id
+    assert by_id[("kimi", "kimi-k3.1-pro")]["price_per_mtok"] == 2.0
+    assert by_id[("kimi", "kimi-k3.1-pro")]["price_completion_per_mtok"] == 10.0
+    assert by_id[("kimi", "kimi-k3.1-pro")]["context"] == 1048576
+    assert by_id[("kimi", "kimi-k3")]["price_per_mtok"] == 3.0
     assert by_id[("openrouter", "deepseek/deepseek-chat")]["price_per_mtok"] == 0.28
     assert by_id[("minimax", "MiniMax-M4")]["provider_name"] == "MiniMax"
     assert [m["provider"] for m in models] == sorted([m["provider"] for m in models], key=bench.PROVIDER_ORDER.index)
@@ -210,6 +230,22 @@ def main():
     expect_runtime_error(lambda: bad.chat([{"role": "user", "content": "hi"}]), "1004")
     print("PASS chat-minimax")
 
+    glm = bench.OpenAIProvider("glm-5.4", base, "sk-glm-test", 0.2, 10, provider_id="glm")
+    result = glm.chat([{"role": "user", "content": "hi"}])
+    assert result["content"] == "hallo welt"
+    assert result["cost"]["source"] == "estimated"
+    assert result["cost"]["usd"] > 0
+    kimi = bench.OpenAIProvider("kimi-k3.1-pro", base, "sk-kimi-test", 0.2, 10, provider_id="kimi")
+    result = kimi.chat([{"role": "user", "content": "hi"}])
+    assert result["content"] == "hallo welt"
+    assert result["cost"]["usd"] > 0
+    with REQ_LOCK:
+        glm_posts = [r for r in REQUESTS if r[0] == "POST" and r[2] == "glm-5.4"]
+        kimi_posts = [r for r in REQUESTS if r[0] == "POST" and r[2] == "kimi-k3.1-pro"]
+    assert glm_posts and all(r[3] is True for r in glm_posts)
+    assert kimi_posts and all(r[3] is False for r in kimi_posts)
+    print("PASS chat-glm-kimi")
+
     bench.validate_temperature("minimax", 0.2)
     bench.validate_temperature("deepseek", 2.0)
     bench.validate_temperature("qwen_tokenplan", 1.9)
@@ -219,6 +255,11 @@ def main():
     expect_runtime_error(lambda: bench.validate_temperature("qwen_tokenplan", 2.0), "Qwen Cloud Token Plan")
     expect_runtime_error(lambda: bench.validate_temperature("deepseek", 2.5), "DeepSeek")
     expect_runtime_error(lambda: bench.validate_temperature("deepseek", float("nan")), "endliche Zahl")
+    bench.validate_temperature("glm", 0.0)
+    bench.validate_temperature("glm", 1.0)
+    expect_runtime_error(lambda: bench.validate_temperature("glm", 1.5), "GLM")
+    bench.validate_temperature("kimi", 0.2)
+    bench.validate_temperature("kimi", 2.5)
     print("PASS temperatur-validierung")
 
     bench.validate_provider_key("qwen_tokenplan", "sk-sp-test")
@@ -316,6 +357,11 @@ def main():
     assert credits["balances"] == [{"currency": "CNY", "total": 110.0, "granted": 10.0, "topped_up": 100.0}]
     assert bench.fetch_provider_credits("minimax") == {"supported": False}
     assert bench.fetch_provider_credits("qwen_tokenplan") == {"supported": False}
+    assert bench.fetch_provider_credits("glm") == {"supported": False}
+    kimi_credits = bench.fetch_provider_credits("kimi")
+    assert kimi_credits["supported"] is True
+    assert kimi_credits["is_available"] is True
+    assert kimi_credits["balances"] == [{"currency": "USD", "total": 49.5, "voucher": 46.5, "cash": 3.0}]
     assert bench.fetch_credits() == {"supported": False}
     print("PASS guthaben-pro-provider")
 

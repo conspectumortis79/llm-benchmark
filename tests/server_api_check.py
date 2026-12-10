@@ -13,7 +13,7 @@ from pathlib import Path
 TMP = tempfile.mkdtemp(prefix="llmbench-apitest-")
 os.environ["LLMBENCH_DATA_DIR"] = TMP
 os.environ["LLMBENCH_SHOTS_DIR"] = TMP + "/shots"
-for name in ("OPENROUTER_API_KEY", "OPENROUTER_BASE_URL", "MINIMAX_API_KEY", "DEEPSEEK_API_KEY", "QWEN_API_KEY", "DASHSCOPE_API_KEY", "OPENAI_API_KEY", "OPENAI_BASE_URL"):
+for name in ("OPENROUTER_API_KEY", "OPENROUTER_BASE_URL", "MINIMAX_API_KEY", "DEEPSEEK_API_KEY", "QWEN_API_KEY", "DASHSCOPE_API_KEY", "GLM_API_KEY", "ZAI_API_KEY", "KIMI_API_KEY", "MOONSHOT_API_KEY", "OPENAI_API_KEY", "OPENAI_BASE_URL"):
     os.environ.pop(name, None)
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -54,11 +54,15 @@ def main():
     bench.save_config("sk-or-test", "https://openrouter.ai/api/v1")
     bench.save_config("sk-ds-test", "https://api.deepseek.com/v1", "deepseek")
     bench.save_config("sk-mm-test", provider="minimax")
+    bench.save_config("sk-glm-test", provider="glm")
+    bench.save_config("sk-kimi-test", provider="kimi")
     bench.MODELS_CACHE.write_text(json.dumps({"version": bench.MODELS_CACHE_VERSION, "providers": {
         "openrouter": {"fetched": bench.now_iso(), "models": [{"id": "deepseek/deepseek-chat", "name": "DeepSeek Chat", "context": 128000, "price_per_mtok": 0.28, "price_completion_per_mtok": 0.42}]},
         "deepseek": {"fetched": bench.now_iso(), "models": [{"id": "deepseek-flash", "name": "deepseek-flash", "context": 1000000, "price_per_mtok": 0.3, "price_completion_per_mtok": 1.2}]},
         "minimax": {"fetched": bench.now_iso(), "models": [{"id": "MiniMax-M4", "name": "MiniMax-M4", "context": 1000000, "price_per_mtok": 0.8, "price_completion_per_mtok": 3.1}]},
         "qwen_tokenplan": {"fetched": bench.now_iso(), "models": [{"id": "qwen4-max", "name": "qwen4-max", "context": 0}]},
+        "glm": {"fetched": bench.now_iso(), "models": [{"id": "glm-5.4", "name": "glm-5.4", "context": 1000000, "price_per_mtok": 1.4, "price_completion_per_mtok": 4.4}]},
+        "kimi": {"fetched": bench.now_iso(), "models": [{"id": "kimi-k3.1-pro", "name": "kimi-k3.1-pro", "context": 1048576, "price_per_mtok": 2.0, "price_completion_per_mtok": 10.0}]},
     }}), encoding="utf-8")
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), bench.ServeHandler)
@@ -91,6 +95,7 @@ def main():
     ids = {(m["provider"], m["id"]) for m in payload["models"]}
     assert ("minimax", "MiniMax-M4") in ids and ("deepseek", "deepseek-flash") in ids
     assert ("qwen_tokenplan", "qwen4-max") in ids
+    assert ("glm", "glm-5.4") in ids and ("kimi", "kimi-k3.1-pro") in ids
     assert all(m["provider_name"] for m in payload["models"])
     print("PASS GET /api/models")
 
@@ -139,11 +144,28 @@ def main():
     assert RECORDED[0].chat_path == "/chat/completions"
     print("PASS POST /api/run tokenplan")
 
+    RECORDED.clear()
+    status, payload = call(base, "POST", "/api/run", {"models": [{"id": "glm-5.4", "provider": "glm"}, {"id": "kimi-k3.1-pro", "provider": "kimi"}], "tasks": ["fractal_tree"], "quick": True, "temperature": 0.2})
+    assert status == 200, payload
+    wait_job_done(base)
+    by_model = {p.model: p for p in RECORDED}
+    assert by_model["glm-5.4"].provider_id == "glm"
+    assert by_model["glm-5.4"].label == "GLM"
+    assert by_model["glm-5.4"].base_url == "https://api.z.ai/api/paas/v4"
+    assert by_model["glm-5.4"].chat_path == "/chat/completions"
+    assert by_model["kimi-k3.1-pro"].provider_id == "kimi"
+    assert by_model["kimi-k3.1-pro"].label == "Kimi"
+    assert by_model["kimi-k3.1-pro"].base_url == "https://api.moonshot.ai/v1"
+    assert by_model["kimi-k3.1-pro"].chat_path == "/chat/completions"
+    print("PASS POST /api/run glm kimi")
+
     call(base, "POST", "/api/config", {"provider": "minimax", "api_key": "sk-mm-test"})
     status, err = call(base, "POST", "/api/run", {"models": [{"id": "MiniMax-M4", "provider": "minimax"}], "tasks": ["fractal_tree"], "temperature": 1.5})
     assert status == 400 and "MiniMax" in err["error"] and "(0, 1]" in err["error"], err
     status, err = call(base, "POST", "/api/run", {"models": [{"id": "qwen4-max", "provider": "qwen_tokenplan"}], "tasks": ["fractal_tree"], "temperature": 2.0})
     assert status == 400 and "Qwen Cloud Token Plan" in err["error"], err
+    status, err = call(base, "POST", "/api/run", {"models": [{"id": "glm-5.4", "provider": "glm"}], "tasks": ["fractal_tree"], "temperature": 1.5})
+    assert status == 400 and "GLM" in err["error"] and "[0, 1]" in err["error"], err
     status, err = call(base, "POST", "/api/run", {"models": [{"id": "qwen4-max", "provider": "qwen"}], "tasks": ["fractal_tree"]})
     assert status == 400 and "Unbekannter Anbieter: qwen" in err["error"], err
     status, payload = call(base, "POST", "/api/run", {"models": [{"id": "MiniMax-M4", "provider": "minimax"}], "tasks": ["fractal_tree"], "temperature": 1.0})

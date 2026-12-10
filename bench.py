@@ -81,6 +81,37 @@ PROVIDERS = {
         "key_prefix": "sk-sp-",
         "temperature_limits": {"min": 0.0, "max": 2.0, "max_exclusive": True},
     },
+    "glm": {
+        "name": "GLM",
+        "base_url": "https://api.z.ai/api/paas/v4",
+        "env_keys": ["GLM_API_KEY", "ZAI_API_KEY"],
+        "key_url": "https://z.ai/manage-apikey/apikey-list",
+        "temperature_limits": {"min": 0.0, "max": 1.0},
+        "static_catalog": True,
+        "model_defaults": {
+            "glm-5.4": {"context": 1000000, "prompt": 1.4, "completion": 4.4},
+            "glm-5.3": {"context": 1000000, "prompt": 1.4, "completion": 4.4},
+            "glm-5.3-flash": {"context": 1000000, "prompt": 0.15, "completion": 0.5},
+            "glm-5.3-flashx": {"context": 1000000, "prompt": 0.37, "completion": 1.25},
+            "glm-5.2": {"context": 1000000, "prompt": 1.4, "completion": 4.4},
+        },
+    },
+    "kimi": {
+        "name": "Kimi",
+        "base_url": "https://api.moonshot.ai/v1",
+        "env_keys": ["KIMI_API_KEY", "MOONSHOT_API_KEY"],
+        "key_url": "https://platform.kimi.ai/console/api-keys",
+        "credits_path": "/users/me/balance",
+        "omit_temperature": True,
+        "model_defaults": {
+            "kimi-k3.1-pro": {"context": 1048576, "prompt": 2.0, "completion": 10.0},
+            "kimi-k3.1-pro-highspeed": {"context": 1048576, "prompt": 4.0, "completion": 20.0},
+            "kimi-k3": {"context": 1048576, "prompt": 3.0, "completion": 15.0},
+            "kimi-k2.7-code": {"context": 262144, "prompt": 0.95, "completion": 4.0},
+            "kimi-k2.7-code-highspeed": {"context": 262144, "prompt": 1.9, "completion": 8.0},
+            "kimi-k2.6": {"context": 262144, "prompt": 0.95, "completion": 4.0},
+        },
+    },
 }
 PROVIDER_ORDER = list(PROVIDERS)
 
@@ -438,7 +469,9 @@ class OpenAIProvider:
         raise RuntimeError(f"API nicht erreichbar: {last_err}")
 
     def chat(self, messages):
-        payload = {"model": self.model, "messages": messages, "temperature": self.temperature}
+        payload = {"model": self.model, "messages": messages}
+        if not PROVIDERS.get(self.provider_id, {}).get("omit_temperature"):
+            payload["temperature"] = self.temperature
         status, raw = self._request("POST", self.chat_path, json.dumps(payload).encode("utf-8"))
         if status >= 400:
             body = raw.decode("utf-8", errors="replace")[:800]
@@ -1356,10 +1389,13 @@ def build_provider_models(provider_id, cfg):
     spec = PROVIDERS[provider_id]
     pcfg = cfg["providers"][provider_id]
     validate_provider_key(provider_id, pcfg["api_key"])
-    models = request_model_list(pcfg)
+    defaults = spec.get("model_defaults") or {}
+    if spec.get("static_catalog"):
+        models = [{"id": mid, "name": mid, "context": 0} for mid in defaults]
+    else:
+        models = request_model_list(pcfg)
     if not models:
         raise RuntimeError("Modell-Liste leer: die API hat keine Modelle geliefert")
-    defaults = spec.get("model_defaults") or {}
     for model in models:
         default = defaults.get(model["id"])
         if not default:
@@ -1468,7 +1504,25 @@ def parse_deepseek_credits(data):
     }
 
 
-CREDITS_PARSERS = {"openrouter": parse_openrouter_credits, "deepseek": parse_deepseek_credits}
+def parse_kimi_credits(data):
+    info = data.get("data") or {}
+    available = to_float(info.get("available_balance"))
+    if available is None:
+        return {"supported": True, "balance": None, "error": "Unerwartetes Guthaben-Antwortformat"}
+    return {
+        "supported": True,
+        "balance": None,
+        "balances": [{
+            "currency": "USD",
+            "total": round(available, 6),
+            "voucher": to_float(info.get("voucher_balance")),
+            "cash": to_float(info.get("cash_balance")),
+        }],
+        "is_available": available > 0,
+    }
+
+
+CREDITS_PARSERS = {"openrouter": parse_openrouter_credits, "deepseek": parse_deepseek_credits, "kimi": parse_kimi_credits}
 
 
 def credits_urls(provider_id, base_url):
@@ -1940,7 +1994,7 @@ def main():
     report_parser = sub.add_parser("report", help="data.js aus results/ neu erzeugen")
     report_parser.set_defaults(func=command_report)
 
-    config_parser = sub.add_parser("config", help="Anbieter-Konfiguration anzeigen oder setzen (OpenRouter, MiniMax, DeepSeek, Qwen Cloud Token Plan)")
+    config_parser = sub.add_parser("config", help="Anbieter-Konfiguration anzeigen oder setzen (OpenRouter, MiniMax, DeepSeek, Qwen Cloud Token Plan, GLM, Kimi)")
     config_parser.add_argument("--provider", default=None, help=f"Anbieter ({', '.join(PROVIDER_ORDER)}), Standard: openrouter")
     config_parser.add_argument("--api-key", default=None)
     config_parser.add_argument("--base-url", default=None)

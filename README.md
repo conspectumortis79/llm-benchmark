@@ -207,7 +207,7 @@ Server gestartet:
 The same address is shown in the footer line of the web interface (server info).
 
 1. In the "New test" drawer (right) click the dashed chip of a provider without a key
-   (`+ MiniMax`, `+ DeepSeek`, `+ Qwen Cloud Token Plan`, `+ OpenRouter`), enter the key and
+   (`+ MiniMax`, `+ DeepSeek`, `+ Qwen Cloud Token Plan`, `+ GLM`, `+ Kimi`, `+ OpenRouter`), enter the key and
    press "Save key". Keys are stored server-side in the volume (chmod 600); configured
    providers show a green chip with their account balance where the provider offers a
    balance endpoint. A click on the chip opens the details (masked key, balance, Base URL)
@@ -237,7 +237,7 @@ proxy; change the mapping to `127.0.0.1:8790:8790` if needed.
 ```bash
 npm install                                         install Node dependencies
 python3 bench.py config --api-key sk-or-v1-…       store OpenRouter key (config.json, chmod 600)
-python3 bench.py config --provider deepseek --api-key sk-…   store DeepSeek key (also: minimax, qwen_tokenplan)
+python3 bench.py config --provider deepseek --api-key sk-…   store DeepSeek key (also: minimax, qwen_tokenplan, glm, kimi)
 python3 bench.py config                            show all provider configurations (keys masked)
 python3 bench.py models                            load + cache model lists of all configured providers
 python3 bench.py serve                             report + test control in browser (port 8790)
@@ -252,6 +252,7 @@ python3 bench.py run --model my-model --tasks r_roster,r_knapsack,t_rewrite,t_ex
 python3 bench.py run --model my-model --timeout-min 5          skip tasks hanging longer than 5 minutes
 python3 bench.py run --provider deepseek --model deepseek-flash
 python3 bench.py run --models "deepseek::deepseek-flash,qwen_tokenplan::qwen4-max,minimax::MiniMax-M4"
+python3 bench.py run --models "glm::glm-5.4,kimi::kimi-k3.1-pro"
 python3 bench.py report
 node quality.mjs /path/to/candidate.html                 run the static check manually
 ```
@@ -271,10 +272,11 @@ Without an API key the drawer offers a "Start demo test" button (simulated model
 real browser and static checks). Double-clicking `web/index.html` remains pure view mode.
 
 - `run`: real LLM via an OpenAI-compatible chat completions API.
-  Provider: `--provider openrouter|minimax|deepseek|qwen_tokenplan` (default openrouter) or per model
+  Provider: `--provider openrouter|minimax|deepseek|qwen_tokenplan|glm|kimi` (default openrouter) or per model
   as prefix `provider::model-id` in `--models`.
   Key/base URL for OpenRouter: `--api-key`/`--base-url` > `config.json` > `OPENAI_API_KEY`/`OPENAI_BASE_URL`;
-  other providers: `--api-key`/`--base-url` > `config.json` > `MINIMAX_API_KEY`/`DEEPSEEK_API_KEY`
+  other providers: `--api-key`/`--base-url` > `config.json` > `MINIMAX_API_KEY`/`DEEPSEEK_API_KEY`/
+  `GLM_API_KEY` (or `ZAI_API_KEY`)/`KIMI_API_KEY` (or `MOONSHOT_API_KEY`)
   resp. `TOKEN_PLAN_API_KEY` (or `QWEN_TOKEN_PLAN_API_KEY`).
   Qwen Cloud Token Plan requires a key starting with `sk-sp-` and uses
   `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` (Personal Edition);
@@ -297,16 +299,30 @@ real browser and static checks). Double-clicking `web/index.html` remains pure v
 | MiniMax | `minimax` | `https://api.minimax.io/v1` (chat: `/text/chatcompletion_v2`) | – | no (console only) | (0, 1] |
 | DeepSeek | `deepseek` | `https://api.deepseek.com/v1` | `sk-…` | yes (`/user/balance`) | [0, 2] |
 | Qwen Cloud Token Plan | `qwen_tokenplan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `sk-sp-…` (required) | no (API needs AccessKey signing) | [0, 2) |
+| GLM (Z.ai) | `glm` | `https://api.z.ai/api/paas/v4` | `id.secret…` | no (console only) | [0, 1] |
+| Kimi (Moonshot) | `kimi` | `https://api.moonshot.ai/v1` | `sk-…` | yes (`/users/me/balance`) | fixed at 1.0 (not sent) |
 
 - **Model lists** are fetched live per provider (`GET /models`) and cached for 24 h;
   "Reload models" in the drawer or `python3 bench.py models --refresh` fetches them again.
   A provider that returns no models or an error shows a warning instead of an empty list.
+  GLM has no models-list endpoint, so its catalog (glm-5.4, glm-5.3, glm-5.3-flash,
+  glm-5.3-flashx, glm-5.2) is built from the documented model list.
 - **Costs**: prices come from the provider list when it contains them, otherwise from
-  documented defaults (MiniMax, DeepSeek). Where no price is known – e.g. Qwen Cloud Token
+  documented defaults (MiniMax, DeepSeek, GLM, Kimi). Where no price is known – e.g. Qwen Cloud Token
   Plan, which bills in Credits – the report shows `–` instead of a wrong `$0.00`.
 - **Truncated answers** (`finish_reason: length`) are reported as an explicit error instead of
   being scored as "no code found".
 - **Temperature** is validated per provider (CLI and API answer with the allowed range).
+  Kimi fixes `temperature` at 1.0 server-side and rejects other values, so the parameter
+  is omitted from Kimi requests and the temperature setting has no effect there.
+- **GLM** keys are created as "Standard API Key" at
+  [z.ai/manage-apikey/apikey-list](https://z.ai/manage-apikey/apikey-list) (pay-as-you-go,
+  format `id.secret`); Coding Plan keys use a different endpoint and are not meant for this
+  API. China alternative: Base URL `https://open.bigmodel.cn/api/paas/v4` with a key from
+  [open.bigmodel.cn/usercenter/apikeys](https://open.bigmodel.cn/usercenter/apikeys).
+- **Kimi** keys come from [platform.kimi.ai/console/api-keys](https://platform.kimi.ai/console/api-keys).
+  China alternative: Base URL `https://api.moonshot.cn/v1` with a key from platform.kimi.com
+  (keys are not interchangeable between the two platforms).
 - **Qwen Cloud Token Plan** requires a key starting with `sk-sp-`; Personal Edition uses the
   Base URL above, Team Edition an account-specific Base URL from the console (set it in the
   key editor or via `--base-url`). Note: Alibaba documents Token Plan keys for AI coding
@@ -338,13 +354,14 @@ remain unchanged.
   (tokens sum vs. factor, total cost and total duration as label at the point,
   equal point sizes, target zone)
 - Test drawer ("New test", right) with compact key management for OpenRouter, MiniMax,
-  DeepSeek and Qwen Cloud Token Plan: every provider is one chip, two per row, all chips the
+  DeepSeek, Qwen Cloud Token Plan, GLM and Kimi: every provider is one chip, two per row, all chips the
   same size with the balance badge and the `⋯` at identical positions; providers without a
   key are dashed. A click on a chip opens the details (masked key, balance, Base URL) with
   "change"/"remove", the key editor (key + Base URL) opens in the same place. The chip layout
   never shifts, whether the details or the key editor are open or closed
-- Balance badges: OpenRouter (`/credits`) and DeepSeek (`/user/balance`, shown with `$` for
-  USD accounts) display the account balance; MiniMax and Qwen Cloud Token Plan have no
+- Balance badges: OpenRouter (`/credits`), DeepSeek (`/user/balance`, shown with `$` for
+  USD accounts) and Kimi (`/users/me/balance`, USD) display the account balance; MiniMax,
+  Qwen Cloud Token Plan and GLM have no
   balance endpoint for regular API keys, so no badge is shown there
 - Searchable model dropdown with the merged catalog of all configured providers, each model
   tagged with its provider, max. 4 at once; "Reload models" fetches all lists again
@@ -420,7 +437,7 @@ tasks.py        task prompts: six physics animations + six coding tasks (Python/
                 + reference/demo animations
 checks/         hidden acceptance tests and static analyzers for Python and PHP,
                 deterministic JSON verifiers + reference answers for Reasoning/Texting
-config.json     provider configuration (OpenRouter api_key/base_url, providers.{minimax,deepseek,qwen_tokenplan}), local with chmod 600
+config.json     provider configuration (OpenRouter api_key/base_url, providers.{minimax,deepseek,qwen_tokenplan,glm,kimi}), local with chmod 600
 models_cache.json  cached model lists per provider (24 h, versioned)
 results/        one JSON per run (raw data)
 data.js         generated report data (rebuilt by report/serve/run from results/)

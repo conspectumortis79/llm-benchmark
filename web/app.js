@@ -288,7 +288,7 @@ let catalogError = null;
 let catalogWarnings = {};
 
 const PICK_SEP = '::';
-const KEY_PLACEHOLDERS = { openrouter: 'sk-or-v1-…', minimax: 'eyJ…', deepseek: 'sk-…', qwen_tokenplan: 'sk-sp-…' };
+const KEY_PLACEHOLDERS = { openrouter: 'sk-or-v1-…', minimax: 'eyJ…', deepseek: 'sk-…', qwen_tokenplan: 'sk-sp-…', glm: 'id.secret…', kimi: 'sk-…' };
 
 function pickKey(m) {
   return (m.provider || 'openrouter') + PICK_SEP + m.id;
