@@ -1,0 +1,138 @@
+{
+  "m_modular": {
+    "steps": [
+      {
+        "metric": "mod1000",
+        "value": 329
+      },
+      {
+        "metric": "mod8",
+        "value": 1
+      },
+      {
+        "metric": "mod125",
+        "value": 79
+      }
+    ],
+    "answer": {
+      "mod1000": 329,
+      "mod8": 1,
+      "mod125": 79
+    }
+  },
+  "m_lcm": {
+    "steps": [
+      {
+        "metric": "ordered",
+        "value": 135
+      },
+      {
+        "metric": "unordered",
+        "value": 68
+      },
+      {
+        "metric": "equal",
+        "value": 1
+      }
+    ],
+    "answer": {
+      "ordered": 135,
+      "unordered": 68,
+      "equal": 1
+    }
+  },
+  "m_inclusion": {
+    "steps": [
+      {
+        "metric": "none",
+        "value": 2285
+      },
+      {
+        "metric": "exactly_one",
+        "value": 4383
+      },
+      {
+        "metric": "all_four",
+        "value": 47
+      }
+    ],
+    "answer": {
+      "none": 2285,
+      "exactly_one": 4383,
+      "all_four": 47
+    }
+  },
+  "m_geometry": {
+    "steps": [
+      {
+        "metric": "side_num",
+        "value": 180
+      },
+      {
+        "metric": "side_den",
+        "value": 37
+      },
+      {
+        "metric": "hypotenuse",
+        "value": 15
+      },
+      {
+        "metric": "alt_num",
+        "value": 36
+      },
+      {
+        "metric": "alt_den",
+        "value": 5
+      }
+    ],
+    "answer": {
+      "side_num": 180,
+      "side_den": 37,
+      "hypotenuse": 15,
+      "alt_num": 36,
+      "alt_den": 5
+    }
+  },
+  "m_recurrence": {
+    "steps": [
+      {
+        "metric": "a20_mod1000",
+        "value": 525
+      },
+      {
+        "metric": "a10_mod1000",
+        "value": 341
+      },
+      {
+        "metric": "a20_mod7",
+        "value": 1
+      }
+    ],
+    "answer": {
+      "a20_mod1000": 525,
+      "a10_mod1000": 341,
+      "a20_mod7": 1
+    }
+  },
+  "m_legendre": {
+    "steps": [
+      {
+        "metric": "n",
+        "value": 25
+      },
+      {
+        "metric": "v2",
+        "value": 22
+      },
+      {
+        "metric": "v5",
+        "value": 6
+      }
+    ],
+    "answer": {
+      "n": 25,
+      "v2": 22,
+      "v5": 6
+    }
+  }
+}

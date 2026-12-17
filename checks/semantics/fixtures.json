@@ -1,0 +1,38 @@
+{
+  "s_closure": {
+    "lang": "python",
+    "snippet": "funcs = []\nfor i in range(3):\n    funcs.append(lambda: i)\nprint([f() for f in funcs])\n",
+    "stdout": "[2, 2, 2]\n",
+    "line_count": 1
+  },
+  "s_generator": {
+    "lang": "python",
+    "snippet": "def gen():\n    x = yield 1\n    yield x + 10\ng = gen()\nprint(next(g))\nprint(g.send(5))\n",
+    "stdout": "1\n15\n",
+    "line_count": 2
+  },
+  "s_mutation": {
+    "lang": "python",
+    "snippet": "a = [1, 2, 3, 4]\nfor x in a:\n    if x % 2 == 0:\n        a.remove(x)\nprint(a)\n",
+    "stdout": "[1, 3]\n",
+    "line_count": 1
+  },
+  "s_exception": {
+    "lang": "python",
+    "snippet": "def f():\n    try:\n        return 1\n    finally:\n        return 2\nprint(f())\n",
+    "stdout": "2\n",
+    "line_count": 1
+  },
+  "s_js_coercion": {
+    "lang": "javascript",
+    "snippet": "console.log([] + []);\nconsole.log([] + {});\nconsole.log(1 + \"2\" - 1);\nconsole.log(typeof NaN);\n",
+    "stdout": "\n[object Object]\n11\nnumber\n",
+    "line_count": 4
+  },
+  "s_js_async": {
+    "lang": "javascript",
+    "snippet": "console.log(\"A\");\nsetTimeout(() => console.log(\"B\"), 0);\nPromise.resolve().then(() => console.log(\"C\"));\nconsole.log(\"D\");\n",
+    "stdout": "A\nD\nC\nB\n",
+    "line_count": 4
+  }
+}

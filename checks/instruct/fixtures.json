@@ -1,0 +1,90 @@
+{
+  "if_stack": {
+    "exact_words": 50,
+    "exact_sentences": 5,
+    "words_per_sentence": 10,
+    "acrostic": "BUILD",
+    "numbers_per_sentence": 1,
+    "required": [
+      "2350",
+      "14",
+      "2026-03-01",
+      "12:30",
+      "18:30"
+    ],
+    "banned": [
+      "hey",
+      "pls",
+      "cheers"
+    ]
+  },
+  "if_conditional": {
+    "exact_sentences": 6,
+    "first_word": "The",
+    "last_word": "confirmed",
+    "word_min": 35,
+    "word_max": 80,
+    "required": [
+      "2350",
+      "14",
+      "Dock 12",
+      "Alex",
+      "18:30",
+      "2026-03-04"
+    ],
+    "banned": [
+      "1800",
+      "2400",
+      "HafenCity"
+    ]
+  },
+  "if_json": {
+    "title_words": 5,
+    "items_count": 4,
+    "names": [
+      "Widget",
+      "Gadget",
+      "Sprocket",
+      "Flange"
+    ],
+    "banned_title": [
+      "urgent",
+      "free"
+    ]
+  },
+  "if_positional": {
+    "paragraph_count": 3,
+    "paragraph_words": [
+      22,
+      19,
+      16
+    ],
+    "paragraph_starts": [
+      "Overview",
+      "Schedule",
+      "Owners"
+    ],
+    "the_count": 8,
+    "banned": [
+      "1800",
+      "HafenCity"
+    ]
+  },
+  "if_lipogram": {
+    "forbidden_letters": [
+      "e"
+    ],
+    "acrostic": "CALM",
+    "exact_sentences": 4,
+    "word_min": 18,
+    "word_max": 30,
+    "required": [
+      "cash back",
+      "sorry"
+    ],
+    "banned": [
+      "idiot",
+      "angry"
+    ]
+  }
+}
